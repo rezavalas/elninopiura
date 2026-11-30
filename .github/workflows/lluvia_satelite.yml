@@ -1,0 +1,36 @@
+# Cada 10 minutos (GitHub a veces se atrasa o se salta una) arma la lluvia estimada por el satélite GOES-19 sobre el Perú
+# (NOAA, Enterprise Rainfall Rate) y la publica en la rama «lluvia»
+# (https://raw.githubusercontent.com/rezavalas/elninopiura/refs/heads/lluvia/lluvia.json).
+# La usa la pestaña Radar/satélite de la app.
+name: Lluvia estimada por satélite
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: lluvia
+  cancel-in-progress: false
+jobs:
+  lluvia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar lectores
+        run: pip install --quiet h5py numpy pillow
+      - name: Armar la lluvia de la última hora
+        run: python3 lluvia_satelite.py pub
+      - name: Publicar en la rama lluvia
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -s pub/lluvia.json ]; then echo "Sin datos nuevos: queda lo anterior."; exit 0; fi
+          cd pub
+          git init -q -b lluvia
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lluvia.json lluvia_*.png
+          git commit -qm "Lluvia estimada $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" lluvia
