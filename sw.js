@@ -1,6 +1,6 @@
 /* App del Tablero El Niño Piura: guarda lo necesario para abrir sin señal.
    La app misma se pide primero a la red, así cada cambio llega solo; la página del día la guarda index.html. */
-var VERSION = 'elninopiura-17';
+var VERSION = 'elninopiura-18';
 var BASE = ['./', './index.html', './app.js', './alertas.js', './config.js', './shell.js', './shell.css', './leaflet.js', './leaflet.css', './distritos.json', './d3.min.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './icono-180.png', './favicon-32.png'];
 
 // Avisos de lluvia y de crecida de Gotita (Firebase Cloud Messaging): llegan aunque la app esté cerrada.
@@ -44,7 +44,8 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== VERSION && k !== 'tablero-contenido' && k !== 'externos'; })
+    // solo borra versiones viejas de ESTA app: rezavalas.github.io es compartido con otras apps (DENGUE PREDICT IA)
+    return Promise.all(ks.filter(function (k) { return k.indexOf('elninopiura-') === 0 && k !== VERSION; })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
