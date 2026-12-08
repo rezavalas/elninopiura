@@ -141,9 +141,19 @@ def cliente_cds():
     except ImportError:
         log('Falta la librería cdsapi (pip install cdsapi).')
         return None
-    if ':' in key:          # token antiguo «UID:clave»; el CDS nuevo usa solo el token
-        key = key.split(':', 1)[1]
-    return cdsapi.Client(url=CDS_URL, key=key, quiet=True, progress=False, retry_max=3, sleep_max=60)
+    # El CDS nuevo usa solo el token personal (formato 8-4-4-4-12). Si el secreto trae más texto (por ejemplo, el
+    # contenido completo de .cdsapirc «url: ... key: ...» o el formato antiguo «UID:clave»), se toma solo el token.
+    m = re.search(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}', key)
+    if m:
+        key = m.group(0)
+    else:
+        key = re.split(r'key\s*:', key)[-1].strip().split(':')[-1].strip()
+    try:
+        return cdsapi.Client(url=CDS_URL, key=key, quiet=True, progress=False, retry_max=3, sleep_max=60)
+    except Exception as e:
+        log('El secreto CDSAPI_KEY no tiene el formato del token del CDS (%s). Cópialo de nuevo desde '
+            'https://cds.climate.copernicus.eu/profile («API Token»): es un código como 1a2b3c4d-....' % type(e).__name__)
+        sys.exit(1)
 
 
 def pedir_era5(cliente, p, desde, hasta, carpeta):
