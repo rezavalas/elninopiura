@@ -1,0 +1,61 @@
+# ERA5-Land (Copernicus CDS) por punto, con NASA POWER de respaldo: estaciones del SENAMHI y de CORPAC y capitales de
+# distrito de Tumbes, Piura, Lambayeque y La Libertad. Publica en la rama «era5»
+# (https://raw.githubusercontent.com/rezavalas/elninopiura/refs/heads/era5/). Lo lee era5.js (pestaña Gráficas).
+# Necesita el secreto CDSAPI_KEY (token personal del CDS) y haber aceptado una vez la licencia del conjunto en
+# https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-timeseries (pestaña «Download», «Terms of use»).
+name: ERA5-Land y NASA POWER por punto
+on:
+  schedule:
+    - cron: '41 11 * * *'     # 6:41 h de Lima, una vez al día (ERA5-Land se publica con unos 6 días de atraso)
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: 'Primer día de la historia (AAAA-MM-DD)'
+        required: false
+        default: '2015-01-01'
+permissions:
+  contents: write
+concurrency:
+  group: era5
+  cancel-in-progress: false
+jobs:
+  era5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar el cliente del CDS
+        run: pip install "cdsapi>=0.7.4"
+      - name: Traer lo publicado antes (rama era5)
+        run: |
+          mkdir prev
+          if git ls-remote --exit-code --heads origin era5 >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin era5
+            git --work-tree=prev checkout FETCH_HEAD -- .
+            git reset -q
+          else
+            echo "Primera corrida: no hay rama era5 todavía."
+          fi
+      - name: Descargar ERA5-Land y NASA POWER
+        env:
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          ERA5_DESDE: ${{ github.event.inputs.desde || '2015-01-01' }}
+          ERA5_MINUTOS: '290'
+          ERA5_HILOS: '4'
+        run: python3 era5_land.py --previo prev --salida pub
+      - name: Publicar en la rama era5
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -s pub/puntos.json ]; then echo "Sin datos nuevos: queda lo anterior."; exit 0; fi
+          cd pub
+          git init -q -b era5
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "ERA5-Land y NASA POWER $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" era5
