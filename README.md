@@ -22,6 +22,16 @@ Cada persona elige su distrito (o toca «Usar mi ubicación») en Tumbes, Piura,
 
 La lluvia estimada por el satélite GOES-19 (NOAA, Enterprise Rainfall Rate, 2 km) la arma cada 10 minutos `lluvia_satelite.py` y la publica en la rama `lluvia`; la pestaña Radar/satélite la dibuja sobre el satélite. Es una estimación: no reemplaza al radar ni a los pluviómetros.
 
+## ERA5-Land y NASA POWER
+
+`era5_land.py` (GitHub Actions, `.github/workflows/era5_land.yml`, una vez al día) descarga el reanálisis **ERA5-Land** de Copernicus (conjunto `reanalysis-era5-land-timeseries` del CDS, grilla de 0,1°) en cada estación del SENAMHI y de CORPAC del tablero y en la capital de cada distrito de Tumbes, Piura, Lambayeque y La Libertad. Los días que ERA5-Land todavía no publica los cubre **NASA POWER**. Todo se publica en la rama `era5`, y cada día lleva su fuente: las fuentes no se mezclan. En la pestaña **Gráficas**, `era5.js` rellena los vacíos de las estaciones (marcados como ERA5-Land o NASA POWER) y muestra el contraste estación vs. ERA5-Land con sesgo, RMSE y correlación.
+
+Para que funcione:
+1. Acepta una vez la licencia del conjunto en https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-timeseries (pestaña «Download», «Terms of use»).
+2. Guarda tu token personal del CDS (https://cds.climate.copernicus.eu/profile, «API Token») como secreto `CDSAPI_KEY` del repositorio (Settings → Secrets and variables → Actions).
+
+Contiene información modificada del Copernicus Climate Change Service (CC-BY 4.0). Datos de NASA POWER: NASA Langley Research Center. Los cambios están en `CHANGELOG.md`.
+
 Fuentes: avisos del SENAMHI, comunicados del ENFEN, serie ICEN del IGP, índices OISST de NOAA/CPC, boletines del IMARPE y la DHN, observaciones de CORPAC y del SENAMHI (vía la red de la OMM), caudales del Proyecto Especial Chira-Piura y pronósticos de Open-Meteo (ECMWF, GFS, ICON y GloFAS). Pronósticos y caudales de modelo son orientativos; las alertas oficiales las dan el SENAMHI, el INDECI y los COER.
 
 ---

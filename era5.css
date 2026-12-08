@@ -1,0 +1,23 @@
+/* Tarjeta ERA5-Land (era5.js), pestaña Gráficas */
+#e5-card .e5-sel{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+#e5-card .e5-h3{margin:14px 0 4px;font-size:.9rem;font-weight:700;color:var(--c-ink,#0E1C2F)}
+#e5-card .e5-sub{margin:10px 0 2px;font-size:.76rem;font-weight:650;color:var(--c-mut,#4A5B72)}
+#e5-card .e5-stats{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.78rem;color:var(--c-mut,#4A5B72)}
+#e5-card .e5-stats b{color:var(--c-ink,#0E1C2F);font-size:.9rem}
+#e5-card .e5-ley{margin:8px 0 2px}
+#e5-card .e5-ley span{display:inline-flex;align-items:center;gap:6px}
+#e5-card .e5-ley i{display:inline-block;width:10px;height:10px;border-radius:50%}
+#e5-card .e5-ley i.o{background:#fff;border:2px solid;width:8px;height:8px}
+#e5-card .e5-ley i.r{border-radius:1px;transform:rotate(45deg);width:8px;height:8px}
+#e5-card .e5-svg{display:block;width:100%;height:auto;font:10px Inter,system-ui,sans-serif;fill:#6B7C93}
+#e5-card .e5-svg .e5-ax{font-size:10.5px;fill:#4A5B72;font-weight:600}
+#e5-card .e5-dos{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){#e5-card .e5-dos{grid-template-columns:minmax(0,1fr)}}
+#e5-card .e5-tab{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}
+#e5-card .e5-tab caption{text-align:left;font-weight:650;color:var(--c-mut,#4A5B72);padding-bottom:4px}
+#e5-card .e5-tab th,#e5-card .e5-tab td{padding:4px 6px;border-bottom:1px solid var(--c-line,#E3E9F2);text-align:right;white-space:nowrap}
+#e5-card .e5-tab th:first-child,#e5-card .e5-tab td:first-child,#e5-card .e5-tab th:nth-child(2),#e5-card .e5-tab td:nth-child(2){text-align:left}
+#e5-card .e5-tab tr.e5-act td{background:#EAF4FF;font-weight:700}
+#e5-card #e5-tabla{overflow-x:auto}
+#e5-card .e5-dsel{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.8rem;color:var(--c-mut,#4A5B72)}
+#e5-card .e5-dsel select{font:inherit;color:var(--c-ink,#0E1C2F);margin-left:6px;padding:5px 8px;border:1px solid #C3CEDD;border-radius:8px;background:#fff;max-width:62vw}

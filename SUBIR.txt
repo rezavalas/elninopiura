@@ -1,0 +1,23 @@
+ERA5-Land en el Tablero El Niño Piura · cómo subirlo (8 dic. 2026)
+
+A) Archivos de la raíz del repositorio rezavalas/elninopiura
+   Abre https://github.com/rezavalas/elninopiura/upload/main, arrastra estos 8 archivos y pulsa «Commit changes»:
+     era5_land.py, era5_estaciones.json, era5.js, era5.css, CHANGELOG.md (nuevos)
+     index.html, sw.js, README.md (reemplazan a los actuales)
+
+B) El flujo de GitHub Actions
+   Abre https://github.com/rezavalas/elninopiura/new/main/.github/workflows
+   Nombre del archivo: era5_land.yml. Pega el contenido de .github/workflows/era5_land.yml y pulsa «Commit changes».
+
+C) La clave del CDS (una sola vez)
+   1. Entra a https://cds.climate.copernicus.eu con tu cuenta (o créala).
+   2. En https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-timeseries, pestaña «Download», baja hasta
+      «Terms of use» y acepta la licencia. Sin esto el CDS rechaza todos los pedidos.
+   3. Copia tu «API Token» de https://cds.climate.copernicus.eu/profile
+   4. En https://github.com/rezavalas/elninopiura/settings/secrets/actions pulsa «New repository secret»:
+      Name: CDSAPI_KEY · Secret: el token. Guardar.
+
+D) Primera descarga
+   https://github.com/rezavalas/elninopiura/actions/workflows/era5_land.yml → «Run workflow» → «Run workflow».
+   La historia completa (desde 2015) de 232 puntos puede tardar varias horas: si no termina, la corrida del día
+   siguiente sigue donde quedó. Cuando termine, aparece la tarjeta al final de la pestaña Gráficas de la app.
