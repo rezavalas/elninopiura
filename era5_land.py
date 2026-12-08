@@ -20,14 +20,14 @@ ERA5-Land necesita 20 horas o más del día; si no, el día queda vacío.
 Uso (lo corre GitHub Actions, .github/workflows/era5_land.yml):
   python3 era5_land.py --previo prev --salida pub
 Variables de entorno: CDSAPI_KEY (token personal del CDS), ERA5_DESDE (primer día, 2015-01-01 por defecto),
-ERA5_MINUTOS (tiempo máximo de descarga del CDS en una corrida, 300 por defecto), ERA5_HILOS (pedidos al CDS a la vez, 4).
+ERA5_MINUTOS (tiempo máximo de descarga del CDS en una corrida, 300 por defecto). Los pedidos al CDS van de a uno:
+el CDS rechaza los que pasan su límite de pedidos en cola por usuario.
 La primera vez descarga la historia completa de cada punto; si no le alcanza el tiempo, la siguiente corrida sigue
 donde quedó. Después solo pide los últimos días.
 
 Elaboración: Raúl Edwin Zavala Sánchez.
 """
 import argparse
-import concurrent.futures as cf
 import csv
 import datetime as dt
 import io
@@ -316,7 +316,6 @@ def main():
 
     desde = dt.date.fromisoformat(os.environ.get('ERA5_DESDE') or '2015-01-01')
     minutos = float(os.environ.get('ERA5_MINUTOS') or 300)
-    hilos = int(os.environ.get('ERA5_HILOS') or 4)
     ayer = dt.datetime.now(LIMA).date() - dt.timedelta(days=1)
     P = puntos()
     if a.solo:
@@ -346,45 +345,61 @@ def main():
                 ini = max(desde, dt.date.fromisoformat(e5[-1]) - dt.timedelta(days=REVISAR))
             if ini <= fin:
                 tareas.append((0 if ini == desde else 1, p, ini))
-        tareas.sort(key=lambda x: x[0])       # primero los que no tienen historia
+        # primero los que no tienen historia; dentro de cada grupo, las estaciones antes que los distritos
+        tareas.sort(key=lambda x: (x[0], x[1]['tipo'] != 'estacion'))
         t0 = time.time()
         log('Pedidos al CDS:', len(tareas))
+        tmp = os.path.join(a.salida, '.tmp')
+        os.makedirs(tmp, exist_ok=True)
+
+        def pedir(p, x, y):
+            # El CDS limita los pedidos en cola de cada usuario: van de a uno y, si los rechaza por la cola,
+            # se espera y se vuelve a intentar.
+            for intento in range(12):
+                try:
+                    return pedir_era5(cliente, p, x, y, tmp)
+                except Exception as e:
+                    m = str(e)
+                    if re.search(r'queued requests|rejected|too many|429|temporarily|timed? ?out|503|502', m, re.I) and intento < 11:
+                        time.sleep(min(300, 30 * (intento + 1)))
+                        continue
+                    raise
 
         def uno(p, ini):
-            # la historia larga va por partes de 4 años (el CDS limita el tamaño de cada pedido)
+            # toda la historia en un pedido; si el CDS dice que es muy grande, por partes de 4 años
+            try:
+                horas, g = pedir(p, ini, fin)
+                return {f: r for f, r in diario_era5(horas).items() if ini.isoformat() <= f <= fin.isoformat()}, g
+            except Exception as e:
+                if not re.search(r'cost|too large|limit|size|exceed', str(e), re.I) or (fin - ini).days < 1500:
+                    raise
             dias, gr, x = {}, None, ini
             while x <= fin:
                 y = min(fin, dt.date(x.year + 3, 12, 31))
-                horas, g = pedir_era5(cliente, p, x, y, os.path.join(a.salida, '.tmp'))
+                horas, g = pedir(p, x, y)
                 dias.update({f: r for f, r in diario_era5(horas).items() if x.isoformat() <= f <= y.isoformat()})
                 gr = gr or g
                 x = y + dt.timedelta(days=1)
             return dias, gr
 
-        os.makedirs(os.path.join(a.salida, '.tmp'), exist_ok=True)
-        with cf.ThreadPoolExecutor(max_workers=hilos) as ex:
-            pend = {}
-            it = iter(tareas)
-            while True:
-                while len(pend) < hilos and (time.time() - t0) < minutos * 60:
-                    nx = next(it, None)
-                    if nx is None:
-                        break
-                    pend[ex.submit(uno, nx[1], nx[2])] = nx[1]
-                if not pend:
+        seguidos = 0
+        for k, (_, p, ini) in enumerate(tareas, 1):
+            if time.time() - t0 >= minutos * 60:
+                break
+            try:
+                dias, g = uno(p, ini)
+                datos[p['id']].update(dias)      # ERA5-Land reemplaza a NASA POWER en esos días
+                if g:
+                    grilla[p['id']] = g
+                seguidos = 0
+                log('  [%d/%d] ERA5-Land %s %s: %d días (%d min)' % (k, len(tareas), p['id'], p['nombre'], len(dias), (time.time() - t0) // 60))
+            except Exception as e:
+                errores.append('%s: %s' % (p['id'], str(e)[:200]))
+                seguidos += 1
+                log('  [%d/%d] ERA5-Land falló %s: %s' % (k, len(tareas), p['id'], str(e)[:300]))
+                if seguidos >= 8:
+                    log('El CDS rechazó 8 pedidos seguidos: se deja para la próxima corrida.')
                     break
-                hechos, _ = cf.wait(pend, return_when=cf.FIRST_COMPLETED)
-                for fu in hechos:
-                    p = pend.pop(fu)
-                    try:
-                        dias, g = fu.result()
-                        datos[p['id']].update(dias)      # ERA5-Land reemplaza a NASA POWER en esos días
-                        if g:
-                            grilla[p['id']] = g
-                        log('  ERA5-Land', p['id'], p['nombre'], len(dias), 'días')
-                    except Exception as e:
-                        errores.append('%s: %s' % (p['id'], str(e)[:200]))
-                        log('  ERA5-Land falló', p['id'], str(e)[:300])
         if time.time() - t0 >= minutos * 60:
             log('Se acabó el tiempo de esta corrida; la siguiente sigue con los puntos que faltan.')
 
@@ -395,6 +410,9 @@ def main():
         d = datos[p['id']]
         e5 = sorted(f for f, r in d.items() if r['fuente'] == ERA5)
         ini = dt.date.fromisoformat(e5[-1]) + dt.timedelta(days=1) if e5 else desde
+        if not e5 and cliente:
+            # su historia de ERA5-Land llega en una próxima corrida: mientras, NASA POWER solo cubre los últimos 60 días
+            ini = max(desde, ayer - dt.timedelta(days=60))
         nasa = sorted(f for f, r in d.items() if r['fuente'] == NASA and f >= ini.isoformat())
         if nasa and not e5:
             ini = max(ini, dt.date.fromisoformat(nasa[-1]) - dt.timedelta(days=REVISAR))

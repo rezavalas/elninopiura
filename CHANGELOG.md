@@ -20,7 +20,7 @@
   - `diario/<id>.csv`;
   - `estaciones.json` (últimos 400 días de las estaciones);
   - `LEEME.md`.
-- **Descarga incremental.** La primera corrida baja la historia completa, por partes de 4 años y con 4 pedidos a la vez. Si se le acaba el tiempo (290 min), la siguiente sigue donde quedó. Después pide solo los últimos 10 días de cada punto.
+- **Descarga incremental.** La primera corrida baja la historia completa: un pedido por punto, de a uno (el CDS rechaza los pedidos que pasan su límite de cola por usuario y, si eso pasa, el programa espera y reintenta), y por partes de 4 años si el CDS dice que el pedido es muy grande. Las estaciones van primero. Mientras un punto no tenga su historia de ERA5-Land, NASA POWER cubre solo sus últimos 60 días. Si se le acaba el tiempo (290 min), la siguiente sigue donde quedó. Después pide solo los últimos 10 días de cada punto.
 - **`era5.js` y `era5.css`:** nueva tarjeta «ERA5-Land: contraste con las estaciones y relleno de vacíos», al final de la pestaña **Gráficas**:
   - serie del último año de cada estación, con sus vacíos rellenados por ERA5-Land (círculos naranjas) o NASA POWER (rombos morados), separados de lo medido (línea azul);
   - contraste estación vs. ERA5-Land: dispersión con la recta 1:1, **sesgo (ERA5-Land − estación), RMSE y correlación de Pearson**, y la tabla de todas las estaciones, para temperatura máxima y mínima, lluvia, humedad máxima y mínima y viento máximo;
