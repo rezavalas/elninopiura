@@ -238,7 +238,7 @@
     var sd = $('#e5-dep', c), sx = $('#e5-dis', c);
     if (!sd.options.length) sd.innerHTML = deps.map(function (d) { return '<option' + (d === st.dep ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('');
     var L = D.filter(function (p) { return p.departamento === st.dep; }).sort(function (a, b) { return (a.provincia + a.nombre).localeCompare(b.provincia + b.nombre, 'es'); });
-    if (!st.dis || !L.some(function (p) { return p.id === st.dis; })) st.dis = (L.filter(function (p) { return p.nombre === p.provincia; })[0] || L[0] || {}).id;
+    if (!st.dis || !L.some(function (p) { return p.id === st.dis; })) st.dis = (L.filter(function (p) { return p.nombre === st.dep; })[0] || L.filter(function (p) { return p.nombre === p.provincia; })[0] || L[0] || {}).id;
     sx.innerHTML = L.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === st.dis ? ' selected' : '') + '>' + esc(p.nombre) + ' (' + esc(p.provincia) + ')</option>'; }).join('');
     var p = D.filter(function (x) { return x.id === st.dis; })[0]; if (!p) return;
     $('#e5-dis-g', c).innerHTML = '<p class="tb-mini">Cargando…</p>';

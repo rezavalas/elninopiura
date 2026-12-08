@@ -241,6 +241,12 @@ def lluvia_horaria(horas):
     return out
 
 
+def km(la1, lo1, la2, lo2):
+    r = math.pi / 180
+    a = math.sin((la2 - la1) * r / 2) ** 2 + math.cos(la1 * r) * math.cos(la2 * r) * math.sin((lo2 - lo1) * r / 2) ** 2
+    return 12742 * math.asin(math.sqrt(a))
+
+
 def humedad(t, td):
     a, b = 17.625, 243.04
     return max(0.0, min(100.0, 100.0 * math.exp(a * td / (b + td) - a * t / (b + t))))
@@ -329,6 +335,7 @@ def main():
 
     datos = {p['id']: leer_diario(os.path.join(a.previo, 'diario', p['id'] + '.csv')) for p in P}
     grilla = {i: (m.get('era5_lat'), m.get('era5_lon')) for i, m in prev_meta.items() if m.get('era5_lat') is not None}
+    movido = {i: bool(m.get('era5_movido')) for i, m in prev_meta.items()}
     cliente = cliente_cds()
     fin_cds = ultimo_dia_cds() if cliente else None
     errores = []
@@ -366,6 +373,27 @@ def main():
                     raise
 
         def uno(p, ini):
+            # ERA5-Land solo tiene tierra: si el punto de grilla más cercano cae en el mar (estaciones y capitales de
+            # la orilla), no trae datos. Entonces se usa el punto de tierra más cercano (hasta 0,3° alrededor) y se
+            # anota en puntos.json (era5_movido, era5_km).
+            q = dict(p, lat=grilla[p['id']][0], lon=grilla[p['id']][1]) if movido.get(p['id']) and p['id'] in grilla else p
+            dias, g = uno_en(q, ini)
+            if dias or movido.get(p['id']):
+                return dias, g, bool(movido.get(p['id']))
+            la0, lo0 = round(p['lat'] * 10) / 10, round(p['lon'] * 10) / 10
+            cand = [(round(la0 + i / 10, 1), round(lo0 + j / 10, 1)) for i in range(-3, 4) for j in range(-3, 4) if i or j]
+            cand.sort(key=lambda c: km(p['lat'], p['lon'], c[0], c[1]))
+            for la, lo in cand[:24]:
+                q = dict(p, lat=la, lon=lo)
+                horas, _ = pedir(q, fin - dt.timedelta(days=3), fin)
+                if diario_era5(horas):
+                    dias, g = uno_en(q, ini)
+                    if dias:
+                        log('    %s: el punto de grilla cae en el mar; se usa el de tierra más cercano (%.1f, %.1f)' % (p['id'], la, lo))
+                        return dias, (g or (la, lo)), True
+            return {}, g, False
+
+        def uno_en(p, ini):
             # toda la historia en un pedido; si el CDS dice que es muy grande, por partes de 4 años
             try:
                 horas, g = pedir(p, ini, fin)
@@ -387,10 +415,11 @@ def main():
             if time.time() - t0 >= minutos * 60:
                 break
             try:
-                dias, g = uno(p, ini)
+                dias, g, mv = uno(p, ini)
                 datos[p['id']].update(dias)      # ERA5-Land reemplaza a NASA POWER en esos días
                 if g:
                     grilla[p['id']] = g
+                movido[p['id']] = mv
                 seguidos = 0
                 log('  [%d/%d] ERA5-Land %s %s: %d días (%d min)' % (k, len(tareas), p['id'], p['nombre'], len(dias), (time.time() - t0) // 60))
             except Exception as e:
@@ -437,7 +466,9 @@ def main():
         e5 = sorted(f for f, r in d.items() if r['fuente'] == ERA5)
         na = sorted(f for f, r in d.items() if r['fuente'] == NASA)
         g = grilla.get(p['id'], (None, None))
-        meta.append(dict(p, era5_lat=g[0], era5_lon=g[1], era5_desde=e5[0] if e5 else None, era5_hasta=e5[-1] if e5 else None,
+        g = (round(g[0], 2), round(g[1], 2)) if g[0] is not None else g
+        meta.append(dict(p, era5_lat=g[0], era5_lon=g[1], era5_movido=bool(movido.get(p['id'])),
+                         era5_km=round(km(p['lat'], p['lon'], g[0], g[1]), 1) if g[0] is not None else None, era5_desde=e5[0] if e5 else None, era5_hasta=e5[-1] if e5 else None,
                          era5_dias=len(e5), nasa_dias=len(na), nasa_hasta=na[-1] if na else None))
         if p['tipo'] == 'estacion':
             recientes[p['id']] = [[d[f][k] for k in COLS] for f in sorted(d) if f >= corte]

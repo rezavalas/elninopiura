@@ -27,6 +27,8 @@
   - capitales de distrito: últimos 90 días de temperatura máxima, mínima y lluvia, con la fuente de cada día.
 - `window.TB_ERA5.serie(estación, variable)` y `window.TB_ERA5.contraste(estación, variable)` permiten usar la serie rellenada y las métricas desde otro código.
 
+- Puntos de la orilla: ERA5-Land solo tiene tierra, y en 18 puntos (Trujillo, Pacasmayo, Puerto Pizarro, El Salto, La Cruz, Zorritos, Máncora, Lobitos, Eten, Huanchaco y otros) el punto de grilla más cercano cae en el mar y no trae datos. Ahora se usa el punto de tierra más cercano (hasta 0,3° alrededor) y `puntos.json` lo anota (`era5_movido`, `era5_km`).
+
 **Cambiado**
 - `index.html` carga `era5.css` y `era5.js` junto con `shell.js`.
 - `sw.js` (versión `elninopiura-19`) guarda `era5.js` y `era5.css` para abrir sin señal.
