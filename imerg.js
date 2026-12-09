@@ -77,6 +77,8 @@
       st.mapa = L.map('im-mapa', { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).fitBounds([[-9.0, -81.4], [-3.4, -77.0]]);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 11, attribution: '© OpenStreetMap · lluvia: NASA GPM IMERG' }).addTo(st.mapa);
       st.puntos = L.layerGroup().addTo(st.mapa);
+      // el contenedor recién mostrado puede no tener tamaño todavía: se vuelve a encuadrar
+      [150, 600].forEach(function (t) { setTimeout(function () { st.mapa.invalidateSize(); st.mapa.fitBounds([[-9.0, -81.4], [-3.4, -77.0]]); }, t); });
     }
     if (st.capa) st.mapa.removeLayer(st.capa);
     st.capa = L.imageOverlay(raster(), b, { opacity: 0.85, className: 'im-raster' }).addTo(st.mapa);
