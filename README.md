@@ -30,7 +30,13 @@ Para que funcione:
 1. Acepta una vez la licencia del conjunto en https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land-timeseries (pestaña «Download», «Terms of use»).
 2. Guarda tu token personal del CDS (https://cds.climate.copernicus.eu/profile, «API Token») como secreto `CDSAPI_KEY` del repositorio (Settings → Secrets and variables → Actions).
 
-Contiene información modificada del Copernicus Climate Change Service (CC-BY 4.0). Datos de NASA POWER: NASA Langley Research Center. Los cambios están en `CHANGELOG.md`.
+## Lluvia GPM IMERG
+
+`imerg.py` (GitHub Actions, `.github/workflows/imerg.yml`, cada 6 horas) baja por OPeNDAP la lluvia diaria **GPM IMERG** de la NASA (Final y, para los días recientes, Late) desde junio de 2000, en celdas de 0,1° sobre Tumbes, Piura, Lambayeque y La Libertad, y la publica en la rama `imerg`. La descarga se reanuda sola. En **Gráficas**, `imerg.js` muestra el mapa de la lluvia de cada mes y su anomalía frente a la normal 2001-2020, con todos los distritos.
+
+Para que funcione: crea una cuenta en https://urs.earthdata.nasa.gov, autoriza la aplicación «NASA GESDISC DATA ARCHIVE» (Applications → Authorized Apps → Approve More Applications) y guarda tu usuario y tu clave como secretos `EARTHDATA_USER` y `EARTHDATA_PASSWORD` del repositorio.
+
+Contiene información modificada del Copernicus Climate Change Service (CC-BY 4.0). Datos de NASA POWER: NASA Langley Research Center. Lluvia GPM IMERG: NASA GES DISC (Huffman et al.). Los cambios están en `CHANGELOG.md`.
 
 Fuentes: avisos del SENAMHI, comunicados del ENFEN, serie ICEN del IGP, índices OISST de NOAA/CPC, boletines del IMARPE y la DHN, observaciones de CORPAC y del SENAMHI (vía la red de la OMM), caudales del Proyecto Especial Chira-Piura y pronósticos de Open-Meteo (ECMWF, GFS, ICON y GloFAS). Pronósticos y caudales de modelo son orientativos; las alertas oficiales las dan el SENAMHI, el INDECI y los COER.
 

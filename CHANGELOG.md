@@ -1,5 +1,37 @@
 # Cambios · Tablero El Niño Piura (app)
 
+## 2026-12-08 (2) · Lluvia diaria GPM IMERG desde 2000
+
+**Nuevo**
+- `imerg.py` recorta por **OPeNDAP** (Hyrax de NASA GES DISC) la lluvia diaria **GPM IMERG** de la caja de Tumbes, Piura, Lambayeque y La Libertad (celdas de 0,1°, 52 x 65), desde el 1 de junio de 2000:
+  - **IMERG Final** (V08 cuando exista; si no, V07, que llega hasta septiembre de 2025): la versión de investigación, corregida con pluviómetros;
+  - **IMERG Late** (V07) para los días recientes que Final todavía no tiene. Cuando sale el Final de un día, reemplaza al Late.
+  - Cada día lleva su producto; nunca se mezclan dentro de un día.
+- **Reanudable:** las grillas diarias se guardan por año (`crudo/AAAA.npz`, también cada 250 días durante la descarga). Cada corrida sigue con los días que faltan, primero los recientes.
+- Flujo **`.github/workflows/imerg.yml`**: cada 6 horas y a mano. Usa los secretos **`EARTHDATA_USER`** y **`EARTHDATA_PASSWORD`** y publica en la rama **`imerg`**:
+  - `distritos/AAAA.csv`: lluvia diaria en la celda de la capital de cada uno de los 199 distritos, con su fuente;
+  - `estaciones.json`: lluvia diaria en la celda de cada estación del SENAMHI y de CORPAC;
+  - `mensual/AAAA.json`: lluvia de cada mes en la grilla (solo meses con el 90 % de los días o más);
+  - `normal.json`: normal mensual 2001-2020 con IMERG Final, en la grilla y por distrito;
+  - `meta.json` y `LEEME.md`.
+- `imerg.js` y `imerg.css`: tarjeta «Lluvia mensual por satélite (GPM IMERG) y anomalía» en **Gráficas**:
+  - mapa de la lluvia del mes y de la anomalía (% de la normal 2001-2020; en mm si la normal es menor de 5 mm), con todos los distritos, tengan o no estación;
+  - tabla de todos los distritos de cada departamento (lluvia del mes, normal y anomalía);
+  - elección de año y mes desde 2000. Por defecto muestra el último mes completo.
+- **Validación con el SENAMHI:** solo para Raúl. La historia diaria del SENAMHI no se publica (no va al repositorio). El gráfico y las métricas de acuerdo (sesgo, RMSE, r, POD, FAR, CSI) se calculan aparte con `senamhi_diario.csv` y la serie de `estaciones.json`, y se publican en un artefacto privado.
+
+**Cambiado**
+- `index.html` carga `imerg.css` e `imerg.js`. `sw.js` (`elninopiura-20`) los guarda para abrir sin señal.
+- `README.md`: sección GPM IMERG.
+
+**Sin cambios**
+- Todo lo demás, incluida la tarjeta de ERA5-Land.
+
+**Límites conocidos**
+- Los días de IMERG son días UTC (de las 19:00 a las 19:00 de Lima); la lluvia de las estaciones convencionales del SENAMHI va de 07:00 a 07:00. Por eso la validación también compara sumas de varios días y de meses.
+- El valor de un distrito es el de la celda de su capital, no el promedio de todo el distrito.
+- La primera descarga (unos 9700 días) toma varias corridas de 6 horas.
+
 ## 2026-12-08 · ERA5-Land como fuente complementaria y NASA POWER de respaldo
 
 **Nuevo**

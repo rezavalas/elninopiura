@@ -1,0 +1,24 @@
+GPM IMERG en el Tablero El Niño Piura · cómo activarlo (8 dic. 2026)
+
+A) Cuenta de NASA Earthdata (una sola vez)
+   1. Crea tu cuenta (o entra) en https://urs.earthdata.nasa.gov
+   2. En tu perfil: «Applications» → «Authorized Apps» → «Approve More Applications», busca
+      «NASA GESDISC DATA ARCHIVE» y pulsa «Approve». Sin esto, GES DISC no entrega los datos.
+
+B) Secretos del repositorio
+   https://github.com/rezavalas/elninopiura/settings/secrets/actions → «New repository secret», dos veces:
+     Name: EARTHDATA_USER       Secret: tu usuario de Earthdata
+     Name: EARTHDATA_PASSWORD   Secret: tu clave de Earthdata
+
+C) Archivos de la raíz
+   https://github.com/rezavalas/elninopiura/upload/main → arrastra y «Commit changes»:
+     imerg.py, imerg.js, imerg.css (nuevos)
+     index.html, sw.js, README.md, CHANGELOG.md (reemplazan a los actuales)
+
+D) El flujo
+   https://github.com/rezavalas/elninopiura/new/main/.github/workflows
+   Nombre: imerg.yml · pega el contenido de .github/workflows/imerg.yml · «Commit changes».
+
+E) Primera descarga
+   https://github.com/rezavalas/elninopiura/actions/workflows/imerg.yml → «Run workflow».
+   La historia (unos 9700 días) toma varias corridas; después sigue sola cada 6 horas.
