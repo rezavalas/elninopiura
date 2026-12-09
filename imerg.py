@@ -29,6 +29,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -88,7 +89,8 @@ def listado(s, prod, y, m, cache):
     if k in cache and ((viejo and cache[k]['f']) or cache[k].get('t', 0) > time.time() - (7 * 86400 if viejo else 6 * 3600)):
         return cache[k]['f']
     try:
-        r = s.get(HYRAX + '%s/%04d/%02d/contents.html' % (prod, y, m), timeout=60)
+        time.sleep(0.4)     # sin apuro: GES DISC corta a quien pide muy seguido
+        r = s.get(HYRAX + '%s/%04d/%02d/contents.html' % (prod, y, m), timeout=(20, 60))
         f = {}
         if r.status_code == 200:
             for n in set(re.findall(r'(3B-DAY[^"&<> ]*?\.(\d{8})-S000000-E235959\.(V\d+[A-Z]?)\.nc4)', r.text)):
@@ -103,11 +105,51 @@ def listado(s, prod, y, m, cache):
 
 # ---------------------------------------------------------------- un día
 
-def bajar_dia(s, prod, y, m, nombre):
-    url = HYRAX + '%s/%04d/%02d/%s.ascii?precipitation.precipitation[0:1:0][%d:1:%d][%d:1:%d]' % (prod, y, m, nombre, I0, I1, J0, J1)
-    for intento in range(5):
+def url_dia(prod, y, m, nombre):
+    return HYRAX + '%s/%04d/%02d/%s.ascii?precipitation.precipitation[0:1:0][%d:1:%d][%d:1:%d]' % (prod, y, m, nombre, I0, I1, J0, J1)
+
+
+def causa(e):
+    """Mensaje con la causa de fondo (requests la esconde dentro de «Max retries exceeded»)."""
+    t, x, vistos = [], e, 0
+    while x is not None and vistos < 6:
+        t.append('%s: %s' % (type(x).__name__, str(x)[:300]))
+        x = getattr(x, 'reason', None) or x.__cause__ or x.__context__
+        vistos += 1
+    return ' <- '.join(t)
+
+
+def probar(s, prod, y, m, nombre):
+    """Un pedido de prueba, salto por salto, para ver dónde se corta (GES DISC -> Earthdata -> GES DISC)."""
+    url, hops = url_dia(prod, y, m, nombre), 0
+    while hops < 12:
+        t = time.time()
         try:
-            r = s.get(url, timeout=120)
+            r = s.get(url, timeout=(20, 180), allow_redirects=False)
+        except Exception as e:
+            log('  prueba: falló al pedir %s (%.0f s): %s' % (urlparse(url).hostname + urlparse(url).path[:60], time.time() - t, causa(e)))
+            raise
+        log('  prueba: %s %s -> HTTP %s (%.1f s)' % (urlparse(url).hostname, urlparse(url).path[:70], r.status_code, time.time() - t))
+        if r.status_code in (301, 302, 303, 307, 308) and r.headers.get('Location'):
+            nueva = requests.compat.urljoin(url, r.headers['Location'])
+            url = nueva
+            hops += 1
+            continue
+        if r.status_code == 401:
+            raise PermissionError('Earthdata rechazó el usuario o la clave (401), o falta autorizar la aplicación '
+                                  '«NASA GESDISC DATA ARCHIVE» en tu perfil de Earthdata.')
+        r.raise_for_status()
+        g = leer_ascii(r.text)
+        log('  prueba: bien, %d celdas con dato' % int((g != SIN).sum()))
+        return g
+    raise RuntimeError('demasiadas redirecciones')
+
+
+def bajar_dia(s, prod, y, m, nombre):
+    url = url_dia(prod, y, m, nombre)
+    for intento in range(4):
+        try:
+            r = s.get(url, timeout=(20, 180))
             if r.status_code == 401:
                 raise PermissionError('Earthdata rechazó el usuario o la clave (401), o falta autorizar la aplicación '
                                       '«NASA GESDISC DATA ARCHIVE» en tu perfil de Earthdata.')
@@ -121,9 +163,9 @@ def bajar_dia(s, prod, y, m, nombre):
         except PermissionError:
             raise
         except Exception as e:
-            if intento == 4:
-                raise RuntimeError('%s: %s' % (nombre, e))
-            time.sleep(5 * (intento + 1))
+            if intento == 3:
+                raise RuntimeError('%s: %s' % (nombre, causa(e)))
+            time.sleep((15, 45, 90)[intento])
 
 
 def leer_ascii(t):
@@ -173,6 +215,14 @@ class Anio:
     def guardar(self, carpeta):
         os.makedirs(os.path.join(carpeta, 'crudo'), exist_ok=True)
         np.savez_compressed(os.path.join(carpeta, 'crudo', '%d.npz' % self.y), v=self.v, f=self.f)
+
+
+def guardar_meta(sal, cache, errores, inicio):
+    """Meta mínima (solo listados y errores) para no repetir los listados en la próxima corrida."""
+    with open(os.path.join(sal, 'meta.json'), 'w', encoding='utf-8') as f:
+        json.dump({'actualizado': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'desde': inicio.isoformat(),
+                   'hasta': None, 'dias_con_dato': 0, 'errores': errores[-40:], 'listados': cache, 'parcial': True},
+                  f, ensure_ascii=False, separators=(',', ':'))
 
 
 def dias(a, b):
@@ -264,7 +314,7 @@ def main():
     a = ap.parse_args()
     inicio = dt.date.fromisoformat(os.environ.get('IMERG_DESDE') or '2000-06-01')
     minutos = float(os.environ.get('IMERG_MINUTOS') or 290)
-    hilos = int(os.environ.get('IMERG_HILOS') or 4)
+    hilos = min(2, int(os.environ.get('IMERG_HILOS') or 2))     # GES DISC corta a quien pide mucho a la vez
     u, p = os.environ.get('EARTHDATA_USER', '').strip(), os.environ.get('EARTHDATA_PASSWORD', '').strip()
     if not u or not p:
         log('Faltan los secretos EARTHDATA_USER y EARTHDATA_PASSWORD.')
@@ -306,6 +356,33 @@ def main():
                     if inicio <= d <= fin and (d not in mejor or k < mejor[d][0]):
                         mejor[d] = (k, prod, nombre)
     log('Listados: %d días con algún producto, de %d.' % (len(mejor), (fin - inicio).days + 1))
+    os.makedirs(a.salida, exist_ok=True)
+    with open(os.path.join(a.salida, 'listados.json'), 'w', encoding='utf-8') as f:
+        json.dump(cache, f, separators=(',', ':'))
+    # un día de prueba antes de la descarga grande: si falla, se ve dónde y por qué
+    d_prueba = max(mejor) if mejor else None
+    if d_prueba:
+        k, prod, nombre = mejor[d_prueba]
+        try:
+            probar(s, prod, d_prueba.year, d_prueba.month, nombre)
+        except Exception as e:
+            log('ERROR en el día de prueba %s: %s' % (d_prueba, causa(e)))
+            errores.append('prueba %s: %s' % (d_prueba, causa(e)))
+            # se conserva lo publicado antes (si había) y se agregan los listados, para no perder nada
+            if os.path.isdir(a.previo):
+                shutil.copytree(a.previo, a.salida, dirs_exist_ok=True)
+            if not os.path.exists(os.path.join(a.salida, 'crudo')):
+                guardar_meta(a.salida, cache, errores, inicio)
+            else:
+                try:
+                    with open(os.path.join(a.salida, 'meta.json'), encoding='utf-8') as f:
+                        mm = json.load(f)
+                    mm['listados'], mm['errores'] = cache, (mm.get('errores') or [])[-30:] + errores[-10:]
+                    with open(os.path.join(a.salida, 'meta.json'), 'w', encoding='utf-8') as f:
+                        json.dump(mm, f, ensure_ascii=False, separators=(',', ':'))
+                except Exception:
+                    pass
+            sys.exit(1)
 
     # 2) días que faltan o que tienen un producto mejor disponible (Final en vez de Late); primero los recientes
     pend = []
@@ -364,10 +441,10 @@ def main():
                     break
                 except Exception as e:
                     seguidos += 1
-                    errores.append('%s: %s' % (d, str(e)[:200]))
-                    log('  falló %s: %s' % (d, str(e)[:200]))
-                    if seguidos >= 25:
-                        log('25 fallas seguidas: se deja para la próxima corrida.')
+                    errores.append('%s: %s' % (d, str(e)[:400]))
+                    log('  falló %s: %s' % (d, str(e)[:600]))
+                    if seguidos >= 8:
+                        log('8 fallas seguidas: se deja para la próxima corrida.')
                         it = iter([])
     faltan = len(pend) - hechos[0]
     log('Bajados %d días en %d min; faltan %d.' % (hechos[0], (time.time() - t0) // 60, faltan))
