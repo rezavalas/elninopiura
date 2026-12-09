@@ -1,0 +1,57 @@
+# Lluvia diaria GPM IMERG (NASA, Final y Late) desde junio de 2000 en Tumbes, Piura, Lambayeque y La Libertad, por
+# OPeNDAP de GES DISC. Publica en la rama «imerg» (https://raw.githubusercontent.com/rezavalas/elninopiura/refs/heads/imerg/).
+# Lo lee imerg.js (mapa de lluvia mensual y anomalía, pestaña Gráficas).
+# Necesita los secretos EARTHDATA_USER y EARTHDATA_PASSWORD (cuenta de NASA Earthdata) y haber autorizado una vez la
+# aplicación «NASA GESDISC DATA ARCHIVE» en https://urs.earthdata.nasa.gov/profile («Applications» → «Authorized Apps»).
+# La primera descarga (unos 9700 días) se reparte en varias corridas: cada una sigue donde quedó la anterior.
+name: Lluvia diaria GPM IMERG
+on:
+  schedule:
+    - cron: '23 */6 * * *'     # cada 6 horas: termina la historia en pocas corridas y después agrega los días nuevos
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: imerg
+  cancel-in-progress: false
+jobs:
+  imerg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar librerías
+        run: pip install numpy requests
+      - name: Traer lo publicado antes (rama imerg)
+        run: |
+          mkdir prev
+          if git ls-remote --exit-code --heads origin imerg >/dev/null 2>&1; then
+            git fetch -q --depth 1 origin imerg
+            git --work-tree=prev checkout FETCH_HEAD -- .
+            git reset -q
+          else
+            echo "Primera corrida: no hay rama imerg todavía."
+          fi
+      - name: Descargar IMERG
+        env:
+          EARTHDATA_USER: ${{ secrets.EARTHDATA_USER }}
+          EARTHDATA_PASSWORD: ${{ secrets.EARTHDATA_PASSWORD }}
+          IMERG_MINUTOS: '290'
+          IMERG_HILOS: '4'
+        run: python3 imerg.py --previo prev --salida pub
+      - name: Publicar en la rama imerg
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -s pub/meta.json ]; then echo "Sin datos nuevos: queda lo anterior."; exit 0; fi
+          cd pub
+          git init -q -b imerg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "IMERG $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" imerg
