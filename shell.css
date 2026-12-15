@@ -192,14 +192,18 @@ html.sh[data-hora="noche"] body, html.sh[data-hora="noche"] .tb { --tb-bg: #D5DA
 /* hojas de la app (alertas, instalar): encima de la barra de abajo, para que sus botones se vean (25 nov. 2026) */
 body .tb-velo { z-index: 2000; }
 
-/* Observatorio: barra inferior legible, incluyendo los botones agregados por la página. */
+/* Observatorio: barra inferior compacta, con las siete rutas completas. */
 .sh-nav.sh-rpp-nav{max-width:980px}
 .sh-nav.sh-rpp-nav button{white-space:normal;min-width:0}
 .sh-nav.sh-rpp-nav .sh-ic{max-width:100%}
 @media(max-width:680px){
- html.sh.sh-rpp body{padding-bottom:calc(156px + env(safe-area-inset-bottom,0px))}
- html.sh.sh-rpp #tb-guia{bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}
- .sh-nav.sh-rpp-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px}
- .sh-nav.sh-rpp-nav button{min-height:63px;font-size:11px;padding:3px 1px}
- .sh-nav.sh-rpp-nav button[data-v="observatorio"]{font-size:10.5px;line-height:1.1}
+ html.sh.sh-rpp body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+ html.sh.sh-rpp #tb-guia{bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
+ .sh-nav.sh-rpp-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0;padding:3px 1px calc(4px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px #0b326b35;border-radius:12px 12px 0 0}
+ .sh-nav.sh-rpp-nav button{min-height:44px;justify-content:center;gap:2px;font-size:clamp(9px,2.5vw,11px);line-height:1.12;padding:2px 0;font-weight:650}
+ .sh-nav.sh-rpp-nav .sh-ic{width:34px;height:24px;border-radius:10px}
+ .sh-nav.sh-rpp-nav .sh-ic svg{width:19px;height:19px;flex:none}
+ .sh-nav.sh-rpp-nav button[aria-current="page"]::before{top:-3px;width:22px;margin-left:-11px;height:2px}
+ .sh-nav.sh-rpp-nav button[data-mobile-label] > span:last-child{font-size:0}
+ .sh-nav.sh-rpp-nav button[data-mobile-label] > span:last-child::after{content:attr(data-mobile-label);font-size:clamp(9px,2.5vw,11px)}
 }
