@@ -126,9 +126,10 @@
     radar: { tab: 'tab-vivo', nav: 'radar', t: 'Radar y satélite', s: 'Del SENAMHI: radar cada 5 min y satélite GOES-19 cada 10 min' },
     calor: { tab: null, nav: 'calor', t: 'Mapa de calor', s: 'Temperatura y radiación UV de los 199 distritos del norte, según el modelo' },
     nino: { tab: 'tab-mar', nav: 'nino', t: 'El Niño Costero', s: 'El mar, el ICEN y la probabilidad oficial del ENFEN' },
+    observatorio: { tab: 'tab-observatorio', nav: 'observatorio', t: 'Observatorio Pluviométrico', s: 'Registros METAR y perspectiva de lluvia de los cinco aeropuertos' },
     avisos: { tab: 'tab-avisos', nav: null, t: 'Avisos y ríos', s: 'Lo vigente primero; después los ríos y los impactos' }
   };
-  var TAB2V = { tiempo: 'pron', graficas: 'reg', vivo: 'radar', mar: 'nino', avisos: 'avisos' };
+  var TAB2V = { tiempo: 'pron', graficas: 'reg', observatorio: 'observatorio', vivo: 'radar', mar: 'nino', avisos: 'avisos' };
   var NAV = [['inicio', 'Inicio', 'inicio'], ['pron', 'Pronóstico', 'pron'], ['radar', 'Radar/satélite', 'radar'], ['calor', 'Mapa de calor', 'calor'], ['nino', 'El Niño', 'nino']];
   var vista = 'inicio', sincronizando = false;
   // La zona elegida manda en todo el tablero: región (Piura, Trujillo y las que se agreguen) y estación más cercana,
@@ -232,7 +233,7 @@
     setTimeout(intentar, 4000);
   }
   function irVista(v, empujar) {
-    if (!VISTAS[v]) v = 'inicio';
+    if (!VISTAS[v] || (v === 'observatorio' && !$('#tab-observatorio'))) v = 'inicio';
     var V = VISTAS[v];
     vista = v; H.setAttribute('data-shv', v);
     // la entrada nueva del historial va antes del cambio de pestaña: el tablero reemplaza el estado al cambiarla (#pestaña)
@@ -661,7 +662,7 @@
     { s: '#sh-campana', v: 'inicio', t: 'Avisos y ríos', p: 'La campana cuenta los avisos vigentes y se pone roja si hay uno importante. Tócala para ver los avisos, los ríos y tus alertas.' },
     { s: '#tb-now', v: 'inicio', t: 'El tiempo ahora', p: 'El tiempo en la estación más cercana a ti. Toca el parlante y te leo el resumen. Debajo están las demás estaciones: toca una para cambiar.' },
     { s: '#sh-c-hoy', v: 'inicio', t: 'Pronóstico de hoy', p: 'El cielo, la lluvia y la mínima y máxima de hoy, con los tres días que vienen.' },
-    { s: '.sh-nav', v: 'inicio', t: 'Las cinco secciones', p: 'Inicio, Pronóstico, Radar/satélite, Mapa de calor y El Niño, siempre a un toque desde abajo.' },
+    { s: '.sh-nav', v: 'inicio', t: 'Secciones de la app', p: 'Accede a las secciones desde la barra inferior.' },
     { s: '#tb-g-ava', v: 'inicio', t: 'Gotita', p: 'Tócame cuando quieras: te leo el resumen, activo tus alertas de lluvia o te ayudo a instalar la app.', fin: true }
   ];
   function empezarTour() { terminarTour(); TOURA = { i: 0 }; H.classList.add('sh-en-tour'); irVista('inicio'); setTimeout(mostrarPaso, 120); }
@@ -1003,10 +1004,13 @@
       + '<p class="sh-fuente" id="sh-cal-fuente"></p></div>');
     var pie = $('#tb .tb-footer'); tb.insertBefore(cal, pie || null);
     var av = $('#avisos'); if (av) av.insertBefore(el('div', { 'class': 'sh-card sh-mis', id: 'sh-mis' }), av.firstChild);
-    var nav = el('nav', { 'class': 'sh-nav', 'aria-label': 'Secciones de la app' }, NAV.map(function (n) {
+    var hasRpp = !!$('#tab-observatorio');
+    var navItems = hasRpp ? NAV.concat([['observatorio', 'Observatorio Pluviométrico', 'lluvia']]) : NAV;
+    var nav = el('nav', { 'class': 'sh-nav' + (hasRpp ? ' sh-rpp-nav' : ''), 'aria-label': 'Secciones de la app' }, navItems.map(function (n) {
       return '<button type="button" data-v="' + n[0] + '"><span class="sh-ic">' + ic(n[2], 22) + '</span><span>' + n[1] + '</span></button>';
     }).join(''));
     document.body.appendChild(nav);
+    if (hasRpp) { H.classList.add('sh-rpp'); nav.style.gridTemplateColumns = 'repeat(' + nav.children.length + ',minmax(0,1fr))'; }
 
     // eventos
     nav.addEventListener('click', function (ev) { var b = ev.target.closest('button[data-v]'); if (b) irVista(b.getAttribute('data-v')); });
