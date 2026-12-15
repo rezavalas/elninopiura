@@ -1007,7 +1007,8 @@
     var hasRpp = !!$('#tab-observatorio');
     var navItems = hasRpp ? NAV.concat([['observatorio', 'Observatorio Pluviométrico', 'lluvia']]) : NAV;
     var nav = el('nav', { 'class': 'sh-nav' + (hasRpp ? ' sh-rpp-nav' : ''), 'aria-label': 'Secciones de la app' }, navItems.map(function (n) {
-      return '<button type="button" data-v="' + n[0] + '"><span class="sh-ic">' + ic(n[2], 22) + '</span><span>' + n[1] + '</span></button>';
+      var m = {pron:'Pronóst.',radar:'Radar',calor:'Calor',observatorio:'Observ.'}[n[0]];
+      return '<button type="button" data-v="' + n[0] + '" aria-label="' + n[1] + '"' + (m ? ' data-mobile-label="' + m + '"' : '') + '><span class="sh-ic">' + ic(n[2], 22) + '</span><span' + (m ? ' data-mobile-label="' + m + '"' : '') + '>' + n[1] + '</span></button>';
     }).join(''));
     document.body.appendChild(nav);
     if (hasRpp) { H.classList.add('sh-rpp'); nav.style.gridTemplateColumns = 'repeat(' + nav.children.length + ',minmax(0,1fr))'; }
