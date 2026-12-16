@@ -207,3 +207,61 @@ body .tb-velo { z-index: 2000; }
  .sh-nav.sh-rpp-nav button[data-mobile-label] > span:last-child{font-size:0}
  .sh-nav.sh-rpp-nav button[data-mobile-label] > span:last-child::after{content:attr(data-mobile-label);font-size:clamp(9px,2.5vw,11px)}
 }
+
+/* El banner ilustrado ya identifica el Observatorio. Mantener ubicación y avisos. */
+@media(max-width:680px){
+ html.sh[data-shv="observatorio"] .sh-titulo{display:none}
+ html.sh[data-shv="observatorio"] .sh-top{margin-bottom:0}
+}
+/* También al abrir una copia del tablero anterior guardada sin conexión. */
+/* Gotita: dimensiones del panel, sin reducir la resolución de la ilustración. */
+#reporte-pp:not([data-vista]){box-sizing:border-box;width:100%;max-width:760px;justify-self:center;margin-inline:auto;padding:10px;border-radius:14px;font-variant-numeric:tabular-nums}
+#reporte-pp:not([data-vista]) .rpp-brand{max-width:540px;margin:0 auto 8px;border-radius:10px;box-shadow:0 2px 8px #102a4150}
+#reporte-pp:not([data-vista]) .rpp-brand img{image-rendering:auto}
+#reporte-pp:not([data-vista]) :is(.rpp-top,.rpp-stat,.rpp-chart,.rpp-persp,.rpp-analysis-panel){padding:7px 10px;border-radius:10px}
+#reporte-pp:not([data-vista]) .rpp-top{gap:4px 10px;line-height:1.22}
+#reporte-pp:not([data-vista]) .rpp-name{font-size:19px;margin:3px 0 0}
+#reporte-pp:not([data-vista]) .rpp-period{padding:4px 8px;font-size:13px;line-height:1.32;border-radius:7px}
+#reporte-pp:not([data-vista]) .rpp-controls{margin:6px 0;gap:12px}
+#reporte-pp:not([data-vista]) .rpp-controls label{font-size:13px}
+#reporte-pp:not([data-vista]) .rpp-controls :is(input,select){min-height:34px;padding:4px 6px;font-size:14px}
+#reporte-pp:not([data-vista]) .rpp-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0}
+#reporte-pp:not([data-vista]) .rpp-stat{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+#reporte-pp:not([data-vista]) .rpp-stat small{font-size:12px;line-height:1.22}
+#reporte-pp:not([data-vista]) .rpp-value{font-size:30px;line-height:1.05}
+#reporte-pp:not([data-vista]) .rpp-secondary{font-size:17px;line-height:1.18;overflow-wrap:anywhere}
+#reporte-pp:not([data-vista]) .rpp-main-grid{gap:7px}
+#reporte-pp:not([data-vista]) :is(.rpp-chart,.rpp-persp,.rpp-analysis-panel) h3{font-size:14px;line-height:1.32}
+#reporte-pp:not([data-vista]) .rpp-persp p{margin:2px 0 4px;font-size:12px;line-height:1.3}
+#reporte-pp:not([data-vista]) .rpp-frow{min-height:28px;padding:3px 0;font-size:13px;line-height:1.25}
+#reporte-pp:not([data-vista]) .rpp-track{height:20px;border-radius:5px}
+#reporte-pp:not([data-vista]) .rpp-track strong{font-size:12px}
+#reporte-pp:not([data-vista]) .rpp-analysis-panel{gap:10px;margin-top:7px}
+#reporte-pp:not([data-vista]) .rpp-analysis-panel p{font-size:13px;line-height:1.4}
+#reporte-pp:not([data-vista]) :is(.rpp-note,.rpp-details,.rpp-credit){font-size:12px;line-height:1.4;margin-top:7px}
+#reporte-pp:not([data-vista]) #rpp-chart{line-height:1.32}
+#reporte-pp:not([data-vista]) #rpp-chart svg{margin:2px auto;max-width:375px}
+@media(max-width:650px){
+ #reporte-pp:not([data-vista]){padding:7px;border-radius:12px}
+ #reporte-pp:not([data-vista]) :is(.rpp-top,.rpp-stat,.rpp-chart,.rpp-persp,.rpp-analysis-panel){padding:6px 8px}
+ #reporte-pp:not([data-vista]) .rpp-name{font-size:16px}
+ #reporte-pp:not([data-vista]) .rpp-period{width:100%;padding:4px 6px;font-size:12px;line-height:1.3}
+ #reporte-pp:not([data-vista]) .rpp-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #reporte-pp:not([data-vista]) .rpp-controls label{display:flex;flex-direction:column;align-items:stretch;align-self:end;min-width:0;gap:3px;font-size:12px;line-height:1.2}
+ #reporte-pp:not([data-vista]) .rpp-controls :is(input,select){width:100%;min-width:0;min-height:40px;font-size:16px;padding:3px 4px}
+ #reporte-pp:not([data-vista]) .rpp-value{font-size:25px}
+ #reporte-pp:not([data-vista]) .rpp-secondary{font-size:15px}
+ #reporte-pp:not([data-vista]) .rpp-stat small{font-size:11.5px}
+ #reporte-pp:not([data-vista]) .rpp-analysis-panel p{margin-top:3px}
+ #reporte-pp:not([data-vista]) .rpp-frow{min-height:27px}
+}
+@media(max-width:600px){
+ #reporte-pp:not([data-vista]) .rpp-brand{grid-template-columns:30% minmax(0,1fr);gap:6px;margin-bottom:6px}
+ #reporte-pp:not([data-vista]) .rpp-brand-copy{padding:5px 4px 5px 0}
+ #reporte-pp:not([data-vista]) .rpp-brand h2{font-size:clamp(18px,5vw,24px)}
+ #reporte-pp:not([data-vista]) .rpp-brand p{margin:3px 0;padding:2px 6px;font-size:11px}
+ #reporte-pp:not([data-vista]) .rpp-brand small{font-size:11px;margin:2px 0;line-height:1.25}
+}
+
+#reporte-pp:not([data-vista]) #rpp-chart svg{max-width:285px}
+#reporte-pp:not([data-vista]) #rpp-chart svg text{font-size:17px}
