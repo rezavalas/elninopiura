@@ -262,6 +262,14 @@ body .tb-velo { z-index: 2000; }
  #reporte-pp:not([data-vista]) .rpp-brand p{margin:3px 0;padding:2px 6px;font-size:11px}
  #reporte-pp:not([data-vista]) .rpp-brand small{font-size:11px;margin:2px 0;line-height:1.25}
 }
+@media(min-width:384px) and (max-width:440px){
+ #reporte-pp:not([data-vista]) .rpp-controls{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+}
+@media(max-width:383px){
+ #reporte-pp:not([data-vista]) .rpp-controls{grid-template-columns:minmax(0,1fr);gap:4px}
+ #reporte-pp:not([data-vista]) .rpp-controls label{display:grid;grid-template-columns:33% minmax(0,1fr);gap:4px;align-items:center}
+ #reporte-pp:not([data-vista]) .rpp-controls :is(input,select){padding-inline:3px}
+}
 
 #reporte-pp:not([data-vista]) #rpp-chart svg{max-width:285px}
 #reporte-pp:not([data-vista]) #rpp-chart svg text{font-size:17px}
