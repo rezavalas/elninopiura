@@ -1,0 +1,44 @@
+name: Destellos GOES-19 del norte peruano
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/glm_norte.yml'
+      - 'glm_norte.py'
+permissions:
+  contents: write
+concurrency:
+  group: glm-norte
+  cancel-in-progress: false
+jobs:
+  glm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: glm-norte
+          path: salida
+          sparse-checkout: |
+            glm.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q h5py numpy requests
+      - run: python -u glm_norte.py salida/glm.json
+      - name: Publicar solo destellos regionales de NOAA
+        working-directory: salida
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add glm.json
+          git diff --cached --quiet && exit 0
+          git commit -m "GLM norte $(date -u +%FT%RZ)"
+          git push origin HEAD:refs/heads/glm-norte
