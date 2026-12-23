@@ -1,0 +1,16 @@
+name: Validar Inundaciones en móvil y escritorio
+on:
+  push:
+    branches: [validacion-agua-221226]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --no-save --ignore-scripts playwright@1.56.1
+      - run: node validar-agua.cjs

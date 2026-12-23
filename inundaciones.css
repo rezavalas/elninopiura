@@ -1,0 +1,36 @@
+/* Seguimiento de tormenta dentro del panel de agua */
+#cc-velo.ia-on #s1-panel>.s1-line,#cc-velo.ia-on #s1-date,#cc-velo.ia-on #s1-status,#cc-velo.ia-on #s1-content,#cc-velo.ia-on #s1-caption,#cc-velo.ia-on .s1-mask,#cc-velo.ia-on .s1-vv,#cc-velo:not(.ia-on) #ia-badge{display:none!important}
+#s1-panel #ia-tabs{display:grid;grid-template-columns:1.12fr 1fr;gap:5px;margin:0 0 8px}
+#s1-panel #ia-tabs button,#ia-live button,#ia-live select{background:#edf5fa;color:#124b75;border:1px solid #b6d1df;border-radius:9px;font:650 13px/1.2 system-ui;min-height:36px;padding:6px 8px;cursor:pointer}
+#s1-panel #ia-tabs button[aria-pressed=true]{background:#006962;color:white;border-color:#006962}
+#s1-panel #ia-tabs button{min-height:41px;padding:5px 2px}
+#ia-badge{position:absolute;top:10px;right:8px;max-width:78%;z-index:950;background:#092e48eb;color:#fff;padding:7px 9px;font:650 12px system-ui;border-radius:8px;pointer-events:none}
+#ia-live{font:14px/1.4 system-ui;color:#17354e}
+#ia-live .ia-tools,#ia-live .ia-line,#ia-drain{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#ia-live .ia-tools{margin:6px 0}
+#ia-live .ia-tools label{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;flex:1;font-size:13px;font-weight:650;background:#f1f6fb;border-radius:8px;cursor:pointer}
+#ia-live input{height:16px;width:16px;accent-color:#006962;margin:0}
+#ia-live .ia-box{border-radius:12px;background:#e9f7f6;padding:8px 11px;color:#084e50}
+#ia-live button:disabled{opacity:.7;cursor:default}
+#ia-live #ia-obs{font-weight:750;font-size:15px;padding:2px 0}
+#ia-live #ia-scope,#ia-live small{font-size:12px}
+#ia-live section{border-bottom:1px solid #cddde5;padding:8px 0}
+#s1-panel .ia-notice{font-size:13px;background:#fff4d9;color:#71420a;border-left:4px solid #bc6709;padding:8px 10px;margin:7px 0}
+#ia-drain,#ia-live section p{font-size:13px;margin:6px 0}
+#ia-live .ia-scale{display:flex;gap:3px;font-size:11px;font-weight:700;text-align:center;margin:8px 0}
+#ia-live .ia-scale span{flex:1;border-top:6px solid #57768a;padding-top:3px}
+#ia-live .ia-scale span:nth-child(2){border-color:#be8200}
+#ia-live .ia-scale span:nth-child(3){border-color:#df5516}
+#ia-live .ia-scale span:nth-child(4){border-color:#af1645}
+#ia-live #ia-key span:nth-child(1){border-color:#50b6f3}
+#ia-live #ia-key span:nth-child(2){border-color:#1362de}
+#ia-live #ia-key span:nth-child(3){border-color:#00996c}
+#ia-live #ia-key span:nth-child(4){border-color:#f79316}
+#ia-live #ia-key span:nth-child(5){border-color:#c81156}
+#ia-list{display:grid;gap:5px}
+#ia-list button{text-align:left}
+#s1-map .ia-pixels{image-rendering:pixelated}
+#s1-map .ia-flash{color:#ffe143;font:bold 24px/24px system-ui;text-align:center;-webkit-text-stroke:1.5px #152947;paint-order:stroke fill;text-shadow:0 1px 2px #0e2445}
+#cc-velo.ia-on #s1-panel{flex-basis:55%}
+#cc-velo.ia-on #s1-canvas{flex-basis:45%}
+@media(max-width:360px){#s1-panel #ia-tabs button,#ia-live .ia-tools label{font-size:12px}#ia-live .ia-box{padding:7px}}
