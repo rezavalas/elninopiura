@@ -1,0 +1,45 @@
+name: Lluvia experimental de 24, 48 y 72 horas
+on:
+  schedule:
+    - cron: '17 1,5,9,13,17,21 * * *'
+  workflow_dispatch:
+  push:
+    branches: [validacion-lluvia-72-2312]
+    paths:
+      - '.github/workflows/lluvia72.yml'
+      - 'lluvia72.py'
+permissions:
+  contents: write
+concurrency:
+  group: comparador-lluvia72
+  cancel-in-progress: false
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: lluvia-72h
+          path: salida
+          sparse-checkout: |
+            escenarios.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q eccodes==2.50.1
+        continue-on-error: true
+      - run: python -u lluvia72.py salida/escenarios.json
+      - name: Publicar exclusivamente los escenarios meteorológicos
+        working-directory: salida
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add escenarios.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Cortes de lluvia $(date -u +%FT%RZ)"
+          git push origin HEAD:refs/heads/lluvia-72h
