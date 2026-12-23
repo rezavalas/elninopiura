@@ -294,7 +294,7 @@
   var CABEZA = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0E0F4A">'
     + '<link rel="icon" type="image/png" href="favicon-32.png"><link rel="apple-touch-icon" href="icono-180.png">'
     + '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="El Niño Piura">'
-    + '<script src="config.js"><\/script><script src="app.js"><\/script><script src="alertas.js"><\/script><link rel="stylesheet" href="shell.css"><script src="shell.js"><\/script><link rel="stylesheet" href="inundaciones.css"><script defer src="inundaciones.js"><\/script><link rel="stylesheet" href="era5.css"><script src="era5.js"><\/script><link rel="stylesheet" href="imerg.css"><script src="imerg.js"><\/script>';   // al principio, para no perder el aviso de Chrome de que se puede instalar
+    + '<script src="config.js"><\/script><script src="app.js"><\/script><script src="alertas.js"><\/script><link rel="stylesheet" href="shell.css"><script src="shell.js"><\/script><link rel="stylesheet" href="inundaciones.css"><script defer src="inundaciones.js"><\/script><script defer src="lluvia72.js"><\/script><link rel="stylesheet" href="era5.css"><script src="era5.js"><\/script><link rel="stylesheet" href="imerg.css"><script src="imerg.js"><\/script>';   // al principio, para no perder el aviso de Chrome de que se puede instalar
   function guardar(txt) {
     if (!window.caches) return Promise.resolve();
     var listo = caches.open(CACHE).then(function (c) {
@@ -347,6 +347,9 @@
       .replace('function copernicus(center,fecha){','window.tbMapaAgua=map; $&')
       .replace('if(!d||!total.contains(ev.latlng))return;', 'if(document.getElementById("cc-velo").classList.contains("ia-on"))return; $&')
       .replace('function setLightning(want){', 'try{window.tbAguaGOES={rainFrame,rainKeys,region,packets,directGLM,put,rebuild,GLM_URL};}catch(e){} $&');
+    // Solo el panel experimental añade las emisiones de su propia fuente horaria.
+    html = html.replace("const row=read('escenarios72').filter(",
+      "const embedded72=read('escenarios72'); const row=(window.tbEscenarios72?window.tbEscenarios72(embedded72):embedded72).filter(");
     document.open(); document.write(html); document.close();
   }
   function fallo() {
