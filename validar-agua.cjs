@@ -16,13 +16,21 @@ for(let width of [390,1366]){
  console.log('api',await p.evaluate(()=>[!!window.tbAguaGOES,window.tbCuencas?.length,!!window.TB_REPORTE_LLUVIA]));
  const click=s=>p.locator(s).evaluate(b=>b.click());
  await click('#cc-nav');await p.waitForSelector('#s1-show');await click('#s1-show');await p.waitForSelector('#ia-now');
- await p.waitForTimeout(2200);
+ await p.waitForTimeout(1400);
  await p.waitForFunction(()=>!document.getElementById('ia-refresh').disabled,null,{timeout:45000});
  console.log('INTEGRACION', await p.evaluate(()=>[window.__METAR__?.filter(r=>r.icaoId==='SPUR').length, window.tbAguaGOES?.packets?.size, document.querySelector('#s1-panel').scrollWidth-document.querySelector('#s1-panel').clientWidth]));
  
  console.log(await p.locator('#s1-panel').innerText().then(t=>t.slice(0,850)));
  console.log('map',await p.evaluate(()=>[tbMapaAgua.getSize(),document.querySelectorAll('.ia-flash').length,document.querySelectorAll('.ia-pixels').length,document.querySelectorAll('#ia-list button').length]));
- await p.screenshot({path:'ensayo'+width+'.jpg'});
+ await p.locator('#ia-refresh').click();
+ await p.waitForFunction(()=>!document.getElementById('ia-refresh').disabled,null,{timeout:45000});
+ assert(await p.locator('#ia-obs').innerText());
+ console.log('ACTUALIZAR',await p.locator('#ia-obs').innerText());
+ await p.locator('#ia-half').selectOption('0');
+ await p.locator('#ia-half').selectOption('1');
+ await p.locator('#ia-half').selectOption('3');
+ await click('#ia-focus');
+ 
  assert.equal(await p.locator('#ia-tabs').count(),1);
  assert.equal(await p.locator('#ia-model').isVisible(),true);
  await click('#ia-sar');assert(await p.locator('#s1-options').isVisible());assert(!await p.locator('#ia-live').isVisible());
@@ -37,6 +45,10 @@ for(let width of [390,1366]){
  assert(await p.locator('#ia-live').isVisible());
  await p.evaluate(()=>{window.__METAR__=[];window.TB_REPORTE_LLUVIA.summarize=()=>({slots:[]})});
  await click('#ia-refresh');assert.equal(await p.locator('#ia-list button').count(),0);
+ await p.evaluate(()=>{window.TB_REPORTE_LLUVIA.summarize=()=>({slots:[{v:25,t:Date.now()-5*36e5}]})});
+ await click('#ia-half');await p.locator('#ia-half').selectOption('0');
+ assert.equal(await p.locator('#ia-list button').count(),35);
+ assert((await p.locator('#ia-scope').innerText()).includes('Parcial'));
  await p.close();console.log('OK',width)
 }
 }finally{await browser.close()}

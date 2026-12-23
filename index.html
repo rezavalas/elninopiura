@@ -337,6 +337,7 @@
   }
   function pintar(html, guardadoEl) {
     window.__APP_GUARDADO__ = guardadoEl || '';
+    window.tbAguaFuente = FUENTE;
     html = html.replace(/<head[^>]*>/i, function (m) { return m + tapa() + CABEZA; });
     // d3 desde la misma dirección de la app: Chrome puede bloquear scripts de otros sitios escritos así con señal débil
     html = html.replace(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/d3\/[0-9.]+\/d3\.min\.js/g, 'd3.min.js');
@@ -345,7 +346,7 @@
     html = html.replace('function ef(mm) { return Math.max(0, mm - P0); }', 'window.tbCuencas=CC; $&')
       .replace('function copernicus(center,fecha){','window.tbMapaAgua=map; $&')
       .replace('if(!d||!total.contains(ev.latlng))return;', 'if(document.getElementById("cc-velo").classList.contains("ia-on"))return; $&')
-      .replace('function setLightning(want){', 'window.tbAguaGOES={rainFrame,rainKeys,region,packets,directGLM,put,rebuild,GLM_URL}; $&');
+      .replace('function setLightning(want){', 'try{window.tbAguaGOES={rainFrame,rainKeys,region,packets,directGLM,put,rebuild,GLM_URL};}catch(e){} $&');
     document.open(); document.write(html); document.close();
   }
   function fallo() {

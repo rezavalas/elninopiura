@@ -10,9 +10,35 @@ const lima=t=>{const s=new Date(t-5*H).toISOString();return s.slice(8,10)+'/'+s.
 const rows=id=>{try{return window.dash.data(id).data||[]}catch{return []}};
 const ago=t=>Math.max(0,Math.floor((Date.now()-t)/M));
 const date=t=>lima(t)+' · hace '+ago(t)+' min';
+// Renovación horaria de la misma fuente que alimenta la cabecera.
+// Leer sólo el arreglo JSON, sin insertar ni ejecutar la respuesta.
+let metar=null,lastCheck=0;
+async function refreshGauge(signal,manual,station){
+  if(!window.tbAguaFuente||(!manual&&Date.now()-lastCheck<10*M))return;
+  const records=metar||window.__METAR__||[];
+  const latest=records.reduce((t,r)=>r?.icaoId===({Piura:'SPUR',Chiclayo:'SPHI',Trujillo:'SPRU',Tumbes:'SPME'})[station]&&Date.parse(r.reportTime)<=Date.now()?Math.max(t,Date.parse(r.reportTime)):t,0);
+  if(!manual&&latest&&Date.now()-latest<62*M)return;
+  lastCheck=Date.now();
+  try{
+    const response=await fetch(window.tbAguaFuente,{signal,cache:'no-store',credentials:'omit'});
+    if(!response.ok)return;
+    const source=await response.text();
+    const raw=/window\.__METAR__\s*=\s*(\[[\s\S]{1,600000}?\])\s*(?:;|<\/script>)/.exec(source);
+    if(!raw||signal.aborted)return;
+    const items=JSON.parse(raw[1]);
+    if(!Array.isArray(items)||items.length>1500)return;
+    const valid=items.filter(r=>typeof r?.icaoId==='string'&&typeof r.rawOb==='string'&&Date.parse(r.reportTime)<=Date.now());
+    // Evitar retrocesos si falta un aeropuerto en la respuesta nueva.
+    if(valid.length){
+      const previous=records.filter(r=>r?.icaoId&&Date.parse(r.reportTime)>Date.now()-25*H);
+      const paired=new Map(previous.concat(valid).map(r=>[r.icaoId+'|'+r.reportTime+'|'+r.rawOb,r]));
+      metar=[...paired.values()];
+    }
+  }catch{}
+}
 function gauge(station){
   const end=(Math.floor(Date.now()/H)-5)*H;
-  const report=window.TB_REPORTE_LLUVIA?.summarize(rows('serie_estaciones'),station,end,window.__METAR__);
+  const report=window.TB_REPORTE_LLUVIA?.summarize(rows('serie_estaciones'),station,end,metar||window.__METAR__);
   const slots=(report?.slots||[]).slice(-6).filter(s=>Number.isFinite(s.v)&&s.v>=0);
   return slots.map(s=>({mm:s.v,t:s.t+5*H}));
 }
@@ -111,7 +137,7 @@ function mount(map){
       <small>Los destellos indican actividad eléctrica. Su ubicación es aproximada y no identifica impactos en tierra.</small>
     </section>
     <details><summary>Fuentes, cobertura y límites</summary>
-    <p>Se revisan los datos al abrir y cada 5 min mientras la vista está visible. Los barridos de lluvia se generan cada 10 min y pueden tardar en llegar. Actualiza el tablero para renovar los reportes del aeropuerto.</p>
+    <p>Se revisan los datos al abrir y cada 5 min mientras la vista está visible. Los barridos de lluvia se generan cada 10 min y pueden tardar en llegar. Actualizar vuelve a consultar el aeropuerto y los satélites.</p>
     <p>El aeropuerto es una referencia puntual. Se usan solo horas con precipitación cuantificada por el Observatorio. Las horas sin medición no se rellenan. Un registro parcial puede subestimar el riesgo.</p>
     <p>Escenario experimental de 6 h para las cuencas ciegas de la Municipalidad de Piura (2024). Usa áreas aportantes del relieve Copernicus GLO-30, escorrentía 0,5 y pérdida inicial de 3 mm. El agua retenida se reduce según el drenaje seleccionado. Es un supuesto sin calibración local. No mide bombeo ni obstrucciones.</p>
     <p>Los colores indican bandas simuladas de acumulación con límites de 10, 30 y 50 cm. No son mediciones ni alertas oficiales. El cálculo no usa el pronóstico, los rayos ni la tasa satelital.</p>
@@ -133,9 +159,9 @@ function mount(map){
   const labels=['Menor','Moderado','Alto','Muy alto'];
   function showGauge(){
     const slots=gauge(city()),last=slots.at(-1),total=slots.reduce((s,r)=>s+r.mm,0);
-    const active=!!last&&ago(last.t)<120;
+    const active=!!last&&ago(last.t)<120&&(slots.length===6||total>0);
     $('ia-station').textContent='Aeropuerto de '+city();
-    $('ia-obs').textContent=last?num(last.mm)+' mm en 1 h · '+lima(last.t)+(active?'':' · atrasado'):'Sin mediciones horarias válidas en 6 h';
+    $('ia-obs').textContent=last?num(last.mm)+' mm en 1 h · '+lima(last.t)+(ago(last.t)>=120?' · atrasado':''):'Sin mediciones horarias válidas en 6 h';
     $('ia-scope').textContent=last?(slots.length===6?'Últimas 6 h':'Parcial · '+slots.length+' de 6 h')+' · '+num(total)+' mm registrados':'No se asume lluvia cero.';
     urban.disabled=!urbanZone();
     urban.parentElement.hidden=urban.disabled;
@@ -148,7 +174,7 @@ function mount(map){
     $('ia-list').replaceChildren();
     $('ia-focus').disabled=!active;
     if(!active){
-      $('ia-summary').textContent='Sin cálculo reciente. Recarga el tablero para consultar el aeropuerto.';
+      $('ia-summary').textContent='Datos insuficientes o atrasados. Pulsa Actualizar para volver a consultar.';
       return;
     }
     const retained=balance(slots,Number($('ia-half').value),Date.now());
@@ -183,7 +209,7 @@ function mount(map){
       status.push('Lluvia '+lima(r.t).slice(-5));
     }
     $('ia-bolts').textContent=!glm.checked?'Rayos desactivados':!f?(loading?'Consultando GLM…':'GLM sin datos recientes'):ago(f.end)>10?'GLM atrasado · '+date(f.end)+' · capa oculta':
-       'GLM · '+date(f.end)+' · '+f.points.length+' destellos en 15 min dentro del recuadro.'+(f.n<45?' Cobertura parcial ('+f.n+'/45).':' Cobertura completa.');
+       'GLM · '+date(f.end)+' · '+f.points.length+(f.points.length===1?' destello':' destellos')+' en 15 min dentro del recuadro.'+(f.n<45?' Cobertura parcial ('+f.n+'/45).':' Cobertura completa.');
     if(glm.checked&&f&&ago(f.end)<=10){
       status.push('GLM '+lima(f.end).slice(-5));
       const seen=new Set();
@@ -236,22 +262,22 @@ function mount(map){
     if(ctl)ctl.abort();
     ctl=null;loading=false;
   }
-  async function refresh(){
+  async function refresh(manual=false){
     if(!visible()||loading)return;
     const task=ctl=new AbortController();
     const timeout=setTimeout(()=>task.abort(),32000);
     loading=true;draw();
-    const work=[];
+    const work=[refreshGauge(task.signal,manual,city()).then(()=>{if(ctl===task)draw()})];
     if(api&&rain.checked)work.push(fetchRain(city(),task.signal).finally(()=>{if(ctl===task)draw()}));
     if(api&&glm.checked)work.push(fetchGLM(task.signal));
     await Promise.allSettled(work);
     clearTimeout(timeout);
     if(ctl===task){ctl=null;loading=false;draw()}
   }
-  function sync(){
+  function sync(manual=false){
     stop();
     if(!visible())return;
-    refresh();
+    refresh(manual===true);
     let tick=0;
     timer=setInterval(()=>{if(!visible())stop();else if(++tick%5===0)refresh();else draw()},M);
   }
@@ -270,7 +296,7 @@ function mount(map){
   $('ia-focus').onclick=()=>map.fitBounds(basins.map(q=>[q.la,q.lo]),{padding:[16,16],maxZoom:14});
   $('ia-half').onchange=urban.onchange=()=>{map.closePopup();draw()};
   rain.onchange=glm.onchange=()=>{map.closePopup();sync()};
-  $('ia-refresh').onclick=()=>{lastArchive=0;sync()};
+  $('ia-refresh').onclick=()=>{lastArchive=0;sync(true)};
   now.onclick=()=>mode(true);sar.onclick=()=>mode(false);
   region.addEventListener('change',sync);
   zone.addEventListener('change',sync);
@@ -280,7 +306,7 @@ function mount(map){
   new MutationObserver(sync).observe(dlg,{attributes:true,attributeFilter:['hidden']});
   window.dash?.onData?.(()=>{if(visible())draw()});
   if(region.value==='Piura'&&zone.options.length>1){
-    zone.value='1';zone.dispatchEvent(new Event('change'));
+    zone.value='1';zone.onchange();
   }
   mode(true);
 }
