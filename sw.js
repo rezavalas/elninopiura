@@ -1,6 +1,6 @@
 /* App del Tablero El Niño Piura: guarda lo necesario para abrir sin señal.
    La app misma se pide primero a la red, así cada cambio llega solo; la página del día la guarda index.html. */
-var VERSION = 'elninopiura-26';
+var VERSION = 'elninopiura-27';
 var BASE = ['./', './index.html', './app.js', './alertas.js', './pinar.js', './pinar-panel.js', './pinar-directo.js', './config.js', './shell.js', './shell.css', './inundaciones.js', './lluvia72.js', './inundaciones.css', './era5.js', './era5.css', './imerg.js', './imerg.css', './leaflet.js', './leaflet.css', './distritos.json', './d3.min.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './icono-180.png', './favicon-32.png'];
 
 // Avisos de lluvia y de crecida de Gotita (Firebase Cloud Messaging): llegan aunque la app esté cerrada.
@@ -12,12 +12,13 @@ importScripts('config.js','pinar.js');
 self.addEventListener('periodicsync',function(ev){
   if(ev.tag!=='pinar-v02')return;
   ev.waitUntil((async function(){
-    if(!(await Pinar02.prefs()).on||Notification.permission!=='granted')return;
-    const a=await Pinar02.datos(AbortSignal.timeout(15000));
-    const r=Pinar02.evaluar(a,Date.now()/1000);
-    await Pinar02.avisar(r,async function(titulo,texto){
+    const conf=await LluviaNorte.prefs();
+    if(!conf.on||!conf.z||Notification.permission!=='granted')return;
+    const a=await LluviaNorte.datos(AbortSignal.timeout(15000));
+    const r=LluviaNorte.evaluar(a,Date.now()/1000,conf.z);
+    await LluviaNorte.avisar(r,async function(titulo,texto,ub){
       await self.registration.showNotification(titulo,{body:texto,icon:'icono-192.png',badge:'icono-192.png',
-        tag:'gotita-pinar',renotify:true,silent:false,vibrate:VIBRA_SIRENA,data:{url:'./#pinar'}});
+        tag:'gotita-regional-'+ub,renotify:true,silent:false,vibrate:VIBRA_SIRENA,data:{url:'./#lluvia-regional'}});
       return true;
     });
   })());
@@ -46,7 +47,7 @@ self.addEventListener('notificationclick', function (e) {
   if (dt.sirena) url += (url.indexOf('?') < 0 ? '?' : '&') + 'sirena=1';   // al abrirse, Gotita lee el aviso
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
     for (var i = 0; i < cs.length; i++) if (cs[i].url.indexOf(self.registration.scope) === 0 && 'focus' in cs[i]) {
-      if (dt.url === './#pinar') cs[i].postMessage({tipo:'ver-pinar'});
+      if (dt.url === './#lluvia-regional'||dt.url === './#pinar') cs[i].postMessage({tipo:'ver-pinar'});
       if (dt.sirena) cs[i].postMessage({ tipo: 'aviso', tocado: true, rio: /-rio$/.test(e.notification.tag || ''), titulo: e.notification.title || '', texto: e.notification.body || '' });
       return cs[i].focus();
     }
