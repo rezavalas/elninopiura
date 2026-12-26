@@ -1,28 +1,43 @@
 /* App del Tablero El Niño Piura: guarda lo necesario para abrir sin señal.
    La app misma se pide primero a la red, así cada cambio llega solo; la página del día la guarda index.html. */
-var VERSION = 'elninopiura-25';
-var BASE = ['./', './index.html', './app.js', './alertas.js', './config.js', './shell.js', './shell.css', './inundaciones.js', './lluvia72.js', './inundaciones.css', './era5.js', './era5.css', './imerg.js', './imerg.css', './leaflet.js', './leaflet.css', './distritos.json', './d3.min.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './icono-180.png', './favicon-32.png'];
+var VERSION = 'elninopiura-26';
+var BASE = ['./', './index.html', './app.js', './alertas.js', './pinar.js', './pinar-panel.js', './pinar-directo.js', './config.js', './shell.js', './shell.css', './inundaciones.js', './lluvia72.js', './inundaciones.css', './era5.js', './era5.css', './imerg.js', './imerg.css', './leaflet.js', './leaflet.css', './distritos.json', './d3.min.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './icono-180.png', './favicon-32.png'];
 
 // Avisos de lluvia y de crecida de Gotita (Firebase Cloud Messaging): llegan aunque la app esté cerrada.
 // El aviso vibra y trae la probabilidad; al tocarlo Gotita lo lee con la voz del parlante. Con la app abierta detrás, la lluvia se lee y la crecida no.
 // Con la app cerrada suena el tono de notificaciones del celular (la web no puede hablar ni cambiar el tono).
 var VIBRA_SIRENA = [500, 200, 500, 200, 500];
-importScripts('config.js');
+importScripts('config.js','pinar.js');
+// Solo para quien activa este piloto. La frecuencia real la decide el navegador.
+self.addEventListener('periodicsync',function(ev){
+  if(ev.tag!=='pinar-v02')return;
+  ev.waitUntil((async function(){
+    if(!(await Pinar02.prefs()).on||Notification.permission!=='granted')return;
+    const a=await Pinar02.datos(AbortSignal.timeout(15000));
+    const r=Pinar02.evaluar(a,Date.now()/1000);
+    await Pinar02.avisar(r,async function(titulo,texto){
+      await self.registration.showNotification(titulo,{body:texto,icon:'icono-192.png',badge:'icono-192.png',
+        tag:'gotita-pinar',renotify:true,silent:false,vibrate:VIBRA_SIRENA,data:{url:'./#pinar'}});
+      return true;
+    });
+  })());
+});
 var FB = self.TB_FIREBASE && self.TB_FIREBASE.apiKey ? self.TB_FIREBASE : null;
 if (FB) try {   // si la librería no carga (sin señal), la app igual funciona; los avisos se activan en la próxima visita
   importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
   firebase.initializeApp(FB);
   firebase.messaging().onBackgroundMessage(function (p) {
+    if(p && p.notification)return; // Firebase ya la mostró.
     var d = (p && p.data) || {};
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {   // si la app está abierta detrás, Gotita lo dice
-      cs.forEach(function (c) { c.postMessage({ tipo: 'aviso', rio: d.tipo === 'rio', titulo: d.titulo || '', texto: d.texto || '' }); });
+    var mensaje=clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {   // si la app está abierta detrás, Gotita lo dice
+      cs.forEach(function (c) { if(c.url.indexOf(self.registration.scope)===0)c.postMessage({ tipo: 'aviso', ubigeo:d.ubigeo, nivel:d.nivel, nombreRio:d.rio, desde:d.desde, rio: d.tipo === 'rio', titulo: d.titulo || '', texto: d.texto || '' }); });
     });
-    return self.registration.showNotification(d.titulo || 'Gotita', {
+    return Promise.all([mensaje,self.registration.showNotification(d.titulo || 'Gotita', {
       body: d.texto || '', icon: 'icono-192.png', badge: 'icono-192.png', tag: 'lluvia-' + (d.ubigeo || '') + (d.tipo === 'rio' ? '-rio' : ''),   // lluvia y crecida del mismo distrito no se tapan
       renotify: true,
       requireInteraction: true, silent: false, vibrate: VIBRA_SIRENA, data: { url: d.url || './', sirena: 1 },
       actions: [{ action: 'ver', title: 'Ver en la app' }]
-    });
+    })]);
   });
 } catch (e) {}
 self.addEventListener('notificationclick', function (e) {
@@ -31,6 +46,7 @@ self.addEventListener('notificationclick', function (e) {
   if (dt.sirena) url += (url.indexOf('?') < 0 ? '?' : '&') + 'sirena=1';   // al abrirse, Gotita lee el aviso
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
     for (var i = 0; i < cs.length; i++) if (cs[i].url.indexOf(self.registration.scope) === 0 && 'focus' in cs[i]) {
+      if (dt.url === './#pinar') cs[i].postMessage({tipo:'ver-pinar'});
       if (dt.sirena) cs[i].postMessage({ tipo: 'aviso', tocado: true, rio: /-rio$/.test(e.notification.tag || ''), titulo: e.notification.title || '', texto: e.notification.body || '' });
       return cs[i].focus();
     }
