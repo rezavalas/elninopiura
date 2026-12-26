@@ -72,9 +72,9 @@ def update(out,end):
     if abs(time.time()-end)<300:
         try:
             from pinar_noaa import indicadores
-            producto["pinar"] = indicadores()
+            producto["norte"] = indicadores()
         except Exception as exc:
-            print("Pinar no disponible",type(exc).__name__)
+            print("Sensores regionales no disponibles",type(exc).__name__)
     out.write_text(json.dumps(producto,separators=(',',':'),sort_keys=True))
 
 if __name__=='__main__':
