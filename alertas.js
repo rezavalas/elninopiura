@@ -31,12 +31,12 @@
       prepararTono(); tono(true);
       return notificar('Gotita · Prueba de sonido', 'Este mensaje es solo una prueba.', 'gotita-prueba');
     },
-    experimental: function(titulo,texto) {
+    experimental: function(titulo,texto,ub) {
       if(document.visibilityState==='visible'){
         tono();
         decir('<b>'+escapar(titulo)+'</b><br>'+escapar(texto),[{ t:'Entendido', prim:true, f:callarVoz }]);
       }
-      return notificar(titulo,texto,'gotita-pinar');
+      return notificar(titulo,texto,'gotita-regional-'+ub);
     },
     electrica: function(nombre,texto){
       if(st.ubigeo && quiere('lluvia') && st.distrito === nombre){
@@ -388,7 +388,7 @@
   }
   ['pointerup','keydown'].forEach(function(ev){
     document.addEventListener(ev,function(){
-      if(st.ubigeo || window.tbPinarOn) prepararTono();
+      if(st.ubigeo || window.tbRegionalOn) prepararTono();
     },true);
   });
   function sonar(fuerte, texto) {
@@ -423,7 +423,7 @@
     if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return Promise.resolve(false);
     return Promise.race([navigator.serviceWorker.ready, new Promise(function(_, reject){ setTimeout(reject,6000); })]).then(function (r) {
       return r.showNotification(titulo, { body: texto, icon: 'icono-192.png', badge: 'icono-192.png', tag: tag || 'gotita',
-        renotify: true, requireInteraction: true, silent: false, vibrate: VIBRA_SIRENA, data: { url: tag==='gotita-pinar'?'./#pinar':'./' } }).then(function () { return true; });
+        renotify: true, requireInteraction: true, silent: false, vibrate: VIBRA_SIRENA, data: { url: String(tag).startsWith('gotita-regional-')?'./#lluvia-regional':'./' } }).then(function () { return true; });
     }).catch(function () { return false; });
   }
 
