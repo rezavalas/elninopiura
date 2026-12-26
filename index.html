@@ -346,7 +346,7 @@
     html = html.replace('function ef(mm) { return Math.max(0, mm - P0); }', 'window.tbCuencas=CC; $&')
       .replace('function copernicus(center,fecha){','window.tbMapaAgua=map; $&')
       .replace('if(!d||!total.contains(ev.latlng))return;', 'if(document.getElementById("cc-velo").classList.contains("ia-on"))return; $&')
-      .replace("const rain=await field('RRQPE',2),dqf=await field('DQF',1);","$& try{if(place==='Piura'&&window.tbPinarFrame)window.tbPinarFrame(o.t,indices,rain,dqf,lon)}catch(e){}")
+      .replace("const rain=await field('RRQPE',2),dqf=await field('DQF',1);","$& try{if(view.z&&window.tbRegionFrame)window.tbRegionFrame(o.t,indices,rain,dqf,lon,view.z)}catch(e){}")
       .replace("glmWarn.set(key,Date.now());","$& if(window.__tbAlertas?.electrica)window.__tbAlertas.electrica(name,msg);")
       .replace('function setLightning(want){', 'try{window.tbAguaGOES={rainFrame,rainKeys,region,packets,directGLM,put,rebuild,GLM_URL};}catch(e){} $&');
     // Solo el panel experimental añade las emisiones de su propia fuente horaria.
