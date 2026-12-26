@@ -26,6 +26,23 @@
     activas: function () { return !!st.ubigeo; },
     etiqueta: function () { return st.ubigeo ? 'Alertas de ' + nombreTipos() + ': ' + st.distrito : 'Alertas de lluvia y ríos'; },
     abrir: hoja,
+    desbloquear: prepararTono,
+    probar: function () {
+      prepararTono(); tono(true);
+      return notificar('Gotita · Prueba de sonido', 'Este mensaje es solo una prueba.', 'gotita-prueba');
+    },
+    experimental: function(titulo,texto) {
+      if(document.visibilityState==='visible'){
+        tono();
+        decir('<b>'+escapar(titulo)+'</b><br>'+escapar(texto),[{ t:'Entendido', prim:true, f:callarVoz }]);
+      }
+      return notificar(titulo,texto,'gotita-pinar');
+    },
+    electrica: function(nombre,texto){
+      if(st.ubigeo && quiere('lluvia') && st.distrito === nombre){
+        tono();notificar('Gotita · Actividad eléctrica',texto,'gotita-glm-'+st.ubigeo);
+      }
+    },
     callar: callarVoz
   };
 
@@ -121,7 +138,7 @@
       + ('geolocation' in navigator ? '<button type="button" class="tb-al-ubi">📍 Usar mi ubicación</button>' : '')
       + '<label class="tb-al-l" for="tb-al-sel">Distrito</label><select id="tb-al-sel" class="tb-al-sel"><option>Cargando…</option></select>'
       + '<p class="tb-al-priv">Solo se guarda tu distrito (y el tipo de aviso, si eliges uno) con un código anónimo del celular para enviarte el aviso; tu ubicación no se guarda. Puedes desactivarlo cuando quieras. Es un pronóstico orientativo del modelo.</p>'
-      + '<p class="tb-al-priv">🔊 El aviso de lluvia llega con su probabilidad y la hora en que es más probable. Al tocar un aviso, Gotita lo lee con la voz del parlante; con la app cerrada, el celular vibra y suena su tono de notificaciones. Al abrir la app, Gotita muestra cada aviso nuevo una sola vez y el de crecida sin voz; «Entendido» la hace callar.</p>'
+      + '<p class="tb-al-priv">🔊 El aviso de lluvia llega con su probabilidad y la hora en que es más probable. Al tocar un aviso, Gotita lo lee con la voz del parlante; con la app abierta escucharás un tono breve. Con la app cerrada, el sonido depende de los permisos y del volumen de notificaciones del celular. Al abrir la app, Gotita muestra cada aviso nuevo una sola vez y el de crecida sin voz; «Entendido» la hace callar.</p>'
       + '<p class="tb-al-msg" aria-live="polite"></p><div class="acc tb-al-acc"></div></div>';
     estilos();
     document.body.appendChild(v);
@@ -167,7 +184,7 @@
         if (!elegidos.length) { msg.textContent = 'Marca al menos un tipo de aviso: lluvia, crecida de ríos o los dos.'; return; }
         st.tipos = elegidos.length === 2 ? '' : elegidos[0];
       }
-      activar(sel.value, msg, act);
+      prepararTono(); activar(sel.value, msg, act);
     });
     acc.appendChild(act);
     if (st.ubigeo) {
@@ -183,9 +200,9 @@
       });
       acc.appendChild(des);
       if (st.push) {
-        var pr = document.createElement('button'); pr.type = 'button'; pr.className = 'tb-hb sec'; pr.textContent = 'Probar el aviso';
+        var pr = document.createElement('button'); pr.type = 'button'; pr.className = 'tb-hb sec'; pr.textContent = 'Probar sonido y aviso';
         pr.addEventListener('click', function () {
-          sonar(true, 'Prueba de alerta. Así te avisaré cuando venga lluvia a ' + (st.distrito || 'tu distrito') + ', con la probabilidad y los milímetros previstos.');
+          tono(true); sonar(true, 'Prueba de alerta. Así te avisaré cuando venga lluvia a ' + (st.distrito || 'tu distrito') + ', con la probabilidad y los milímetros previstos.');
           notificar('Gotita: prueba de alerta', 'Así te llegará el aviso de lluvia para ' + (st.distrito || 'tu distrito') + ', con su probabilidad.', 'gotita-prueba').then(function (ok) {
             msg.innerHTML = ok ? 'Te mandé un aviso de prueba. ' + AYUDA_EMERGENTE : 'El celular no dejó mostrar el aviso: revisa que las notificaciones de esta app estén permitidas.';
           });
@@ -276,7 +293,7 @@
       msg.textContent = 'Activando los avisos…';
       return codigoCelular().then(guardarSuscripcion).then(function () {
         var que = quiere('lluvia') && quiere('rio') ? 'venga lluvia o pueda crecer el río en ' : quiere('rio') ? 'pueda crecer el río en ' : 'venga lluvia a ';
-        sonar(true, 'Alertas activadas. Te avisaré cuando ' + que + d[1] + '.'); notificar('Gotita: alertas activadas', 'Así te llegará el aviso cuando ' + que + d[1] + '.', 'gotita-prueba');   // el globo del celular no lee negritas
+        mantener(); tono(true); sonar(true, 'Alertas activadas. Te avisaré cuando ' + que + d[1] + '.'); notificar('Gotita: alertas activadas', 'Así te llegará el aviso cuando ' + que + d[1] + '.', 'gotita-prueba');   // el globo del celular no lee negritas
         fin('Listo. Gotita te avisará cuando ' + que + nombre + '. Te mandé un aviso de prueba. ' + AYUDA_EMERGENTE + ' Es un pronóstico orientativo; las alertas oficiales las dan el SENAMHI, la ANA y el INDECI.');
       });
     }).catch(function (e) {
@@ -340,7 +357,41 @@
     if (ESPERA) { ESPERA(); ESPERA = null; }
     try { if (window.__tbCallar) window.__tbCallar(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   }
-  function sonar(fuerte, texto) {   // desde el 23 nov. 2026 sin sirena: vibra y Gotita lee el aviso con la voz del parlante
+  // Dos pulsos cortos. Un gesto del usuario habilita Web Audio en este documento.
+  var audioAviso, ultimoTono = 0, enlazado = false;
+  function prepararTono() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      if (!audioAviso || audioAviso.state === 'closed') audioAviso = new C();
+      if (audioAviso.state === 'suspended') audioAviso.resume().catch(function(){});
+    } catch(e) {}
+  }
+  function tono(prueba) {
+    if (document.hidden || (!prueba && Date.now()-ultimoTono<4000)) return;
+    prepararTono();
+    var ctx = audioAviso;
+    if (!ctx || (ctx.state !== 'running' && !navigator.userActivation?.isActive)) return;
+    try {
+      ultimoTono = Date.now();
+      [0, .28].forEach(function (offset) {
+        var os = ctx.createOscillator(), gain = ctx.createGain(), t = ctx.currentTime+offset;
+        os.type = 'sine'; os.frequency.value = 880;
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(.19,t+.018);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.23);
+        os.connect(gain); gain.connect(ctx.destination);
+        os.onended = function(){os.disconnect(); gain.disconnect();};
+        os.start(t); os.stop(t+.24);
+      });
+    } catch(e) {}
+  }
+  ['pointerup','keydown'].forEach(function(ev){
+    document.addEventListener(ev,function(){
+      if(st.ubigeo || window.tbPinarOn) prepararTono();
+    },true);
+  });
+  function sonar(fuerte, texto) {
     if (fuerte === 'mudo') return;
     if (!texto && Date.now() - (sonar.t || 0) < 15000) return;
     sonar.t = Date.now();
@@ -370,9 +421,9 @@
   }
   function notificar(titulo, texto, tag) {   // el globo de aviso del celular, también con la app abierta
     if (!('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return Promise.resolve(false);
-    return navigator.serviceWorker.ready.then(function (r) {
+    return Promise.race([navigator.serviceWorker.ready, new Promise(function(_, reject){ setTimeout(reject,6000); })]).then(function (r) {
       return r.showNotification(titulo, { body: texto, icon: 'icono-192.png', badge: 'icono-192.png', tag: tag || 'gotita',
-        renotify: true, requireInteraction: true, silent: false, vibrate: VIBRA_SIRENA, data: { url: './' } }).then(function () { return true; });
+        renotify: true, requireInteraction: true, silent: false, vibrate: VIBRA_SIRENA, data: { url: tag==='gotita-pinar'?'./#pinar':'./' } }).then(function () { return true; });
     }).catch(function () { return false; });
   }
 
@@ -407,6 +458,12 @@
           + (ri.length ? '<b>🌊 Crecida de ríos</b><br>' + ri.map(function (a) { return escapar(a.texto.replace(/^Probabilidad de lluvia en la cuenca: \d+ %\. /, '')); }).join('<br>') : '');
         // con voz solo la lluvia del distrito (o lo que se tocó en el aviso); la crecida se muestra sin voz y con vibración corta
         var voz = (leer ? nuevas : ll).map(function (a) { return a.titulo.replace(/^Gotita:\s*/, '') + '. ' + a.texto.replace(/\s*Pronóstico orientativo\.?$/, ''); }).join(' ');
+        if (!leer) {
+          tono();
+          nuevas.forEach(function(a){
+            notificar(a.titulo, a.texto, 'lluvia-'+st.ubigeo+(a.tipo==='rio'?'-rio':''));
+          });
+        }
         if (voz) sonar(false, voz); else sonar(false);
         var bot = [{ t: 'Entendido', prim: true, f: callarVoz }];
         if (ri.length) bot.unshift({ t: 'Ver ríos', f: function () { callarVoz(); hoja('rio'); } });
@@ -433,16 +490,23 @@
     codigoCelular().then(function (t) {
       if (t !== st.token || Date.now() - (st.guardado || 0) > 7 * 864e5) return guardarSuscripcion(t);
     }).catch(function () {});
+    if(enlazado)return;
     firebaseListo().then(function () {
+      if(enlazado)return;
       firebase.messaging().onMessage(function (p) {   // aviso que llega con la app abierta: lo muestra Gotita (y lo lee si es de lluvia)
         var d = (p && p.data) || {}; if (!d.titulo) return;
         var rio = d.tipo === 'rio' || /crecida/.test(d.nivel || '');
+        if (!st.ubigeo || (d.ubigeo && d.ubigeo !== st.ubigeo)) return;
         if (rio ? !quiere('rio') : !quiere('lluvia')) return;
-        marcarVistos([{ ub: d.ubigeo || st.ubigeo, tipo: rio ? 'rio' : 'lluvia', nivel: d.nivel || '', rio: d.rio || '', desde: '' }]);
+        var entrada={ ub:d.ubigeo||st.ubigeo,tipo:rio?'rio':'lluvia',nivel:d.nivel||'',rio:d.rio||'',desde:d.desde||'' };
+        var id=claveDe(entrada);
+        if (st.vistos && Date.now() - st.vistos[id] < 900000) return;
+        marcarVistos([entrada]); tono();
         if (rio) sonar(false); else sonar(true, d.titulo + '. ' + (d.texto || ''));
         notificar(d.titulo, d.texto || '', 'lluvia-' + (d.ubigeo || '') + (rio ? '-rio' : ''));
         decir('<b>' + (rio ? '🌊 ' : '🌧 ') + escapar(d.titulo.replace(/^Gotita: /, '')) + '</b>. ' + escapar(d.texto || ''), [{ t: 'Entendido', prim: true, f: callarVoz }]);
       });
+      enlazado=true;
     }).catch(function () {});
   }
   function preguntar() {
@@ -471,10 +535,15 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) {
       var d = e.data || {};
       if (d.tipo !== 'aviso' && d.tipo !== 'sirena') return;
+      if(d.ubigeo && d.ubigeo===st.ubigeo && d.nivel)marcarVistos([{ub:d.ubigeo,tipo:d.rio?'rio':'lluvia',rio:d.nombreRio||'',nivel:d.nivel,desde:d.desde||''}]);
       // tocado en la barra del celular: se lee; recibido con la app abierta detrás: la crecida sin voz
       if (d.rio && !d.tocado) sonar(false); else sonar(true, d.titulo ? d.titulo + '. ' + (d.texto || '') : '');
     });
   }
-  function iniciar() { sirenaDelAviso(); alPie(); setTimeout(function () { alertaVigente(); mantener(); preguntar(); }, 2500); }
+  function iniciar() {
+    setInterval(function(){
+      if(st.ubigeo && !document.hidden){VIG=null;alertaVigente();}
+    },300000);
+    sirenaDelAviso(); alPie(); setTimeout(function () { alertaVigente(); mantener(); preguntar(); }, 2500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
