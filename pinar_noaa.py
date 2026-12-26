@@ -1,4 +1,4 @@
-"""Indicadores de GOES-19 y METAR para Santa María del Pinar, Piura.
+"""Indicadores de GOES-19 y METAR para las cuatro regiones del norte peruano.
 Desarrollado por Raúl Edwin Zavala Sánchez. Sin identificadores de usuarios.
 """
 import concurrent.futures as cf
@@ -14,7 +14,13 @@ from urllib.request import Request, urlopen
 UTC=timezone.utc
 MIN=timedelta(minutes=1)
 LIMA=timezone(-5*60*MIN)
-PINAR=(-5.17152, -80.63322)
+from pathlib import Path
+import json
+ESTACIONES = ("SPME","SPUR","SPYL","SPHI","SPRU")
+def distritos():
+    rows = json.loads(Path(__file__).with_name("distritos.json").read_text(encoding="utf-8"))
+    return {u:(lat,lon) for u,_,_,_,lat,lon in rows if u[:2] in ("24","20","14","13")}
+
 UMBRAL=2.5
 
 @dataclass
@@ -77,21 +83,20 @@ def rejilla(f, lat, lon):
     return (fila, col), este, norte
 
 
-def leer(datos, publicado, punto):
-    with h5py.File(io.BytesIO(datos), "r") as f:
-        inicio = instante(f.attrs["time_coverage_start"])
-        fin = instante(f.attrs["time_coverage_end"])
-        if not (8*MIN <= fin-inicio <= 11*MIN and fin <= publicado):
-            raise ValueError("Intervalo de observación inconsistente")
-        sl, este, norte = rejilla(f, *punto)
-        v = f["RRQPE"]
-        if v.attrs["units"] != b"mm h-1":
-            raise ValueError("Unidades desconocidas")
-        bruto = v[sl].astype(float)
-        lo, hi = v.attrs["valid_range"]
-        valido = (f["DQF"][sl] == 0) & (bruto >= lo) & (bruto <= hi)
-        tasas = bruto*v.attrs["scale_factor"] + v.attrs["add_offset"]
-        return Barrido(inicio, fin, publicado, np.where(valido, tasas, np.nan), este, norte)
+def leer(f, publicado, punto):
+    inicio = instante(f.attrs["time_coverage_start"])
+    fin = instante(f.attrs["time_coverage_end"])
+    if not (8*MIN <= fin-inicio <= 11*MIN and fin <= publicado):
+        raise ValueError("Intervalo de observación inconsistente")
+    sl, este, norte = rejilla(f, *punto)
+    v = f["RRQPE"]
+    if v.attrs["units"] != b"mm h-1":
+        raise ValueError("Unidades desconocidas")
+    bruto = v[sl].astype(float)
+    lo, hi = v.attrs["valid_range"]
+    valido = (f["DQF"][sl] == 0) & (bruto >= lo) & (bruto <= hi)
+    tasas = bruto*v.attrs["scale_factor"] + v.attrs["add_offset"]
+    return Barrido(inicio, fin, publicado, np.where(valido, tasas, np.nan), este, norte)
 
 
 def analizar(b):
@@ -221,7 +226,7 @@ def numero(r, k, lo, hi):
 
 
 def observacion(r):
-    if r.get("icaoId") != "SPUR" or r.get("qcField") not in (0, None):
+    if r.get("icaoId") not in ESTACIONES or r.get("qcField") not in (0, None):
         return None
     t = datetime.fromtimestamp(r["obsTime"], UTC)
     recepcion = instante(r["receiptTime"])
@@ -236,13 +241,13 @@ def observacion(r):
     # RA en el campo de tiempo presente. VCRA se refiere a las inmediaciones.
     wx = (r.get("wxString") or "").split()
     lluvia = any(re.fullmatch(r"[+-]?(?:SH|TS|FZ)?RA", w) for w in wx)
-    datos = dict(hr=hr, lluvia_spur=lluvia, hpa=numero(r, "altim", 900, 1100),
+    datos = dict(hr=hr, lluvia=lluvia, hpa=numero(r, "altim", 900, 1100),
                  kmh=None if vel is None else vel*1.852,
                  dir=numero(r, "wdir", 0, 360))
     return Dato(t, t, recepcion, datos)
 
 
-def objetos(tipo, ahora, get):
+def objetos(tipo, ahora, get, puntos):
     rr = tipo == "rr"
     base = ("https://noaa-enterprise-rainrate-pds.s3.amazonaws.com/" if rr
             else "https://noaa-goes19.s3.amazonaws.com/")
@@ -254,27 +259,37 @@ def objetos(tipo, ahora, get):
         for k, mod in re.findall(r"<Key>([^<]+)</Key><LastModified>([^<]+)</LastModified>", xml):
             if k.startswith(pref) and k.endswith(".nc") and instante(mod)<=ahora:
                 items.append((base+k, instante(mod)))
+    # Descargar cada barrido una vez y reutilizarlo para todos los distritos.
     def procesar(item):
         url, sello = item
-        if rr:
-            return leer(get(url), sello, PINAR)
-        with h5py.File(io.BytesIO(get(url)),"r") as f:
-            fin = instante(f.attrs["time_coverage_end"])
-            if fin<=sello:
-                return [int(fin.timestamp()),round(infrarrojo(f,PINAR),3)]
-    def seguro(item):
         try:
-            return procesar(item)
-        except (OSError, ValueError, KeyError, RuntimeError):
-            return None
+            with h5py.File(io.BytesIO(get(url)), "r") as f:
+                fin = instante(f.attrs["time_coverage_end"])
+                if fin > sello:
+                    return {}
+                partes = {}
+                for codigo, punto in puntos.items():
+                    try:
+                        partes[codigo] = leer(f,sello,punto) if rr else [
+                            int(fin.timestamp()),round(infrarrojo(f,punto),3)]
+                    except ValueError:
+                        continue
+                return partes
+        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+            print("Barrido omitido",tipo,type(exc).__name__)
+            return {}
     with cf.ThreadPoolExecutor(5) as pool:
-        resultados = [r for r in pool.map(seguro, sorted(items)[-(5 if rr else 2):]) if r is not None]
-    if not rr:
-        return sorted(v for v in resultados if v)
-    filas, actual = evaluar(resultados,ahora)
-    if not filas:
-        raise ValueError("Sin lluvia reciente")
-    return [int(instante(actual["fin"]).timestamp()),actual["estado"], actual["km_borde"],actual["mm_h_punto"]]
+        resultados=list(pool.map(procesar,sorted(items)[-(5 if rr else 2):]))
+    salida={}
+    for codigo in puntos:
+        serie=[d[codigo] for d in resultados if codigo in d]
+        if not rr:
+            salida[codigo]=sorted(serie)
+        elif serie:
+            _,actual=evaluar(serie,ahora)
+            salida[codigo]=[int(instante(actual["fin"]).timestamp()),actual["estado"],
+                            actual["km_borde"],actual["mm_h_punto"]]
+    return salida
 
 
 def acceso(url):
@@ -289,23 +304,27 @@ def acceso(url):
 
 
 def indicadores(ahora=None,get=acceso):
-    import json
     ahora=ahora or datetime.now(UTC)
-    out={"v":2,"t":int(ahora.timestamp())}
+    puntos=distritos()
+    out={"v":3,"t":int(ahora.timestamp()),"zonas":{u:{} for u in puntos},"metar":{}}
     def metar():
-        data=json.loads(get("https://aviationweather.gov/api/data/metar?ids=SPUR&format=json&hours=4"))
-        res=[]
-        for row in data:
+        url="https://aviationweather.gov/api/data/metar?ids="+",".join(ESTACIONES)+"&format=json&hours=4"
+        res={k:[] for k in ESTACIONES}
+        for row in json.loads(get(url)):
             obs=observacion(row)
             if obs and obs.disponible<=ahora:
-                res.append([int(obs.fin.timestamp()),obs.valor])
+                res[row["icaoId"]].append([int(obs.fin.timestamp()),obs.valor])
         return res
     with cf.ThreadPoolExecutor(3) as pool:
-        trabajos={t:pool.submit(objetos,t,ahora,get) for t in ("rr","ir")}
+        trabajos={t:pool.submit(objetos,t,ahora,get,puntos) for t in ("rr","ir")}
         trabajos["metar"]=pool.submit(metar)
         for k,t in trabajos.items():
             try:
-                out[k]=t.result()
+                if k=="metar":
+                    out[k]=t.result()
+                else:
+                    for codigo,valor in t.result().items():
+                        out["zonas"][codigo][k]=valor
             except Exception as exc:
-                print("Pinar, sin",k,type(exc).__name__)
+                print("Norte, sin",k,type(exc).__name__)
     return out
