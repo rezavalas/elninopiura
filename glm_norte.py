@@ -67,7 +67,15 @@ def update(out,end):
     print('GLM',len(packets),'intervalos',sum(map(len,packets.values())),'destellos',dt.datetime.fromtimestamp(last,UTC))
     for name,a,b in [('Piura',-5.2,-80.63),('Sullana',-4.9,-80.69),('Tumbes',-3.55,-80.39),('Chiclayo',-6.79,-79.83),('Trujillo',-8.09,-79.1)]:
         print(name,'a 50 km',sum((lat/10000-a)**2+(lon/10000-b)**2<.45**2 for v in packets.values() for _,lat,lon in v))
-    out.write_text(json.dumps(dict(version=1,until=last,packets=packets),separators=(',',':'),sort_keys=True))
+    producto = dict(version=1,until=last,packets=packets)
+    # La ausencia de otro sensor nunca interrumpe el archivo de destellos.
+    if abs(time.time()-end)<300:
+        try:
+            from pinar_noaa import indicadores
+            producto["pinar"] = indicadores()
+        except Exception as exc:
+            print("Pinar no disponible",type(exc).__name__)
+    out.write_text(json.dumps(producto,separators=(',',':'),sort_keys=True))
 
 if __name__=='__main__':
     end=int(dt.datetime.fromisoformat(sys.argv[2]).timestamp()) if len(sys.argv)>2 and sys.argv[2]!='--sample' else int(time.time())
