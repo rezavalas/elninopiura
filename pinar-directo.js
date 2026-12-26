@@ -1,16 +1,23 @@
 /* Reutilizar los bloques de Satélite HD si se retrasa la actualización del servidor. */
 (function(g){
 'use strict';
-const lat=-5.17152,lon=-80.63322,rad=Math.PI/180;
-const frames=new Map();
+const rad=Math.PI/180;
+const archivos=new Map();
+function serie(ub){
+  if(!archivos.has(ub))archivos.set(ub,new Map());
+  if(archivos.size>16)archivos.delete(archivos.keys().next().value);
+  return archivos.get(ub);
+}
 // Mantener cada píxel nativo una sola vez. No interpolar ni usar los de calidad reducida.
-g.tbPinarFrame=function(t,indices,rain,q,origen){
+g.tbRegionFrame=function(t,indices,rain,q,origen,z){
+  const {lat,lon,ub}=g.LluviaNorte.punto(z),frames=serie(ub);
+  const central=indices[120*240+120],fc=Math.floor(central/5424),cc=central%5424;
   if(frames.has(t))return;
   const mapa=new Map(),H=42164160,a=6378137,b=6356752.31414,R=(a/b)**2;
   let centro=null,validos=0,total=0,local=0,cerca=0,buenos=0;
   for(let k=0;k<indices.length;k++){
     const id=indices[k],c=id%5424,f=Math.floor(id/5424);
-    if(Math.abs(f-2996)>25||Math.abs(c-2401)>120||mapa.has(id))continue;
+    if(Math.abs(f-fc)>25||Math.abs(c-cc)>25||mapa.has(id))continue;
     const x=c*56e-6-.151844,y=.151844-f*56e-6,cx=Math.cos(x),cy=Math.cos(y);
     const A=Math.sin(x)**2+cx**2*(cy*cy+R*Math.sin(y)**2),B=-2*H*cx*cy;
     const r=(-B-Math.sqrt(B*B-4*A*(H*H-a*a)))/(2*A);
@@ -40,7 +47,7 @@ g.tbPinarFrame=function(t,indices,rain,q,origen){
   frames.set(t,{zonas:zonas.sort((a,b)=>a.d-b.d),local,mm:centro.mm});
   for(const s of frames.keys())if(s<t-3600000)frames.delete(s);
 };
-function resolver(keys){
+function resolver(keys,frames){
   let previo,serie=[],resultado;
   const sigue=(a,b)=>Math.hypot(a.e-b.e,a.n-b.n)<=10&&a.e*b.e+a.n*b.n>0&&b.d<=a.d+.5;
   for(const {t,key} of keys){
@@ -61,16 +68,18 @@ function resolver(keys){
   }
   return resultado;
 }
-g.tbPinarDirecto=async function(archivo,signal,ampliar){
+g.tbRegionalDirecto=async function(archivo,signal,ampliar,z){
   const api=g.tbAguaGOES;
   if(!api||signal.aborted)return;
-  const p=archivo.pinar||={},now=Date.now()/1000;
+  const {lat,lon,ub}=g.LluviaNorte.punto(z),frames=serie(ub);
+  const zonas=archivo.norte.zonas,p=zonas[ub]||{},now=Date.now()/1000;
+  const view={z,u:lon-2,ll:(x,y)=>[lat+2-4*y,lon-2+4*x]};
   const tareas=[];
   if(!p.rr||now-p.rr[0]>780||ampliar){
     tareas.push((async()=>{
       const keys=await api.rainKeys(signal);
-      for(const o of keys)if(!frames.has(o.t))await api.rainFrame(o,api.region('Piura'),'Piura',signal);
-      const rr=resolver(keys);
+      for(const o of keys)if(!frames.has(o.t))await api.rainFrame(o,view,'regional:'+ub,signal);
+      const rr=resolver(keys,frames);
       if(rr&&(!p.rr||rr[0]>p.rr[0]))p.rr=rr;
       else if(!rr&&(!p.rr||keys.at(-1).t/1000>p.rr[0]))p.rr=null;
     })());
@@ -84,6 +93,6 @@ g.tbPinarDirecto=async function(archivo,signal,ampliar){
   }
   await Promise.allSettled(tareas);
   for(const [ms,list] of api.packets)archivo.packets[ms/1000]=list;
-  archivo.pinar=p;
+  zonas[ub]=p;
 };
 })(window);
