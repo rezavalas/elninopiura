@@ -297,8 +297,9 @@
     var b = c.querySelector('.sh-badge'); b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
     c.setAttribute('aria-label', n ? 'Avisos vigentes: ' + n + '. Ver avisos y ríos' : 'Ver avisos y ríos');
   }
-  function hojaLugar() {
-    var z = zona(), reg = z[3];
+  window.tbUbicacionNorte = {actual:zona, elegir:hojaLugar, distritos:distritos, pronostico:pronGH};
+  function hojaLugar(inicial) {
+    var z = zona(), reg = typeof inicial==='string' ? inicial : z[3];
     hoja('Elige tu ubicación', '<button type="button" class="sh-op" id="sh-l-gps"><span class="sh-ai" style="background:#E0E7FF">' + ic('gps', 22, '#3730A3') + '</span>'
       + '<span><b>Usar mi ubicación</b><small>Busca el distrito donde estás; no se guarda tu posición</small></span></button>'
       + '<p id="sh-l-msg" class="sh-fuente" role="status"></p>'
