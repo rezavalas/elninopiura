@@ -273,3 +273,16 @@ body .tb-velo { z-index: 2000; }
 
 #reporte-pp:not([data-vista]) #rpp-chart svg{max-width:285px}
 #reporte-pp:not([data-vista]) #rpp-chart svg text{font-size:17px}
+
+/* Caudales: ocho accesos con Calles y Observatorio; mantener todos visibles. */
+@media(max-width:680px){
+ .sh-nav.sh-rpp-nav.sh-hidro-nav:has(#cc-nav){grid-template-columns:repeat(8,minmax(0,1fr))!important}
+ .sh-nav.sh-rpp-nav.sh-hidro-nav:has(#cc-nav) button{font-size:clamp(9px,2.2vw,10px)}
+ .sh-nav.sh-rpp-nav.sh-hidro-nav:has(#cc-nav) button[data-mobile-label]>span:last-child::after{font-size:clamp(9px,2.2vw,10px)}
+ .sh-nav.sh-rpp-nav.sh-hidro-nav:has(#cc-nav) .sh-ic{width:29px;height:23px}
+}
+@media(max-width:351px){
+ .sh-nav.sh-rpp-nav.sh-hidro-nav:has(#cc-nav){grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:3px}
+ html.sh.sh-rpp:has(.sh-hidro-nav #cc-nav) body{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+ html.sh.sh-rpp:has(.sh-hidro-nav #cc-nav) #tb-guia{bottom:calc(116px + env(safe-area-inset-bottom,0px))!important}
+}

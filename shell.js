@@ -127,9 +127,10 @@
     calor: { tab: null, nav: 'calor', t: 'Mapa de calor', s: 'Temperatura y radiación UV de los 199 distritos del norte, según el modelo' },
     nino: { tab: 'tab-mar', nav: 'nino', t: 'El Niño Costero', s: 'El mar, el ICEN y la probabilidad oficial del ENFEN' },
     observatorio: { tab: 'tab-observatorio', nav: 'observatorio', t: 'Observatorio Pluviométrico', s: 'Registros METAR y perspectiva de lluvia de los cinco aeropuertos' },
-    avisos: { tab: 'tab-avisos', nav: null, t: 'Avisos y ríos', s: 'Lo vigente primero; después los ríos y los impactos' }
+    caudales: { tab: 'tab-caudales', nav: 'caudales', t: 'Caudales', s: 'Monitoreo hidrológico y pronósticos de las cuatro regiones' },
+    avisos: { tab: 'tab-avisos', nav: null, t: 'Alertas', s: 'Avisos oficiales vigentes y reportes de impactos' }
   };
-  var TAB2V = { tiempo: 'pron', graficas: 'reg', observatorio: 'observatorio', vivo: 'radar', mar: 'nino', avisos: 'avisos' };
+  var TAB2V = { tiempo: 'pron', graficas: 'reg', observatorio: 'observatorio', vivo: 'radar', mar: 'nino', caudales: 'caudales', avisos: 'avisos' };
   var NAV = [['inicio', 'Inicio', 'inicio'], ['pron', 'Pronóstico', 'pron'], ['radar', 'Radar/satélite', 'radar'], ['calor', 'Mapa de calor', 'calor'], ['nino', 'El Niño', 'nino']];
   var vista = 'inicio', sincronizando = false;
   // La zona elegida manda en todo el tablero: región (Piura, Trujillo y las que se agreguen) y estación más cercana,
@@ -233,6 +234,7 @@
     setTimeout(intentar, 4000);
   }
   function irVista(v, empujar) {
+    if (v === 'caudales' && !$('#tab-caudales')) v = 'avisos'; // copia antigua sin conexión
     if (!VISTAS[v] || (v === 'observatorio' && !$('#tab-observatorio'))) v = 'inicio';
     var V = VISTAS[v];
     vista = v; H.setAttribute('data-shv', v);
@@ -406,15 +408,11 @@
       + '<div class="sh-rango-b" aria-hidden="true"><i style="left:' + pmin.toFixed(1) + '%;border:4px solid #0369A1"></i><i style="left:' + pmax.toFixed(1) + '%;border:4px solid #C2410C"></i></div>'
       + '<div class="sh-rango-e"><span>' + lo + '°</span><span>' + hi + '°</span></div></div>'
       + (dias ? '<div class="sh-sep"></div><div class="sh-cab"><h3>Próximos días</h3><button type="button" class="sh-link" data-ir="pron">Ver 10 días' + ic('der', 16) + '</button></div><div class="sh-dias">' + dias + '</div>' : '');
-    // río Piura (o el primero que tenga dato)
-    var rc = $('#sh-c-rio'), Q = filas('caudales'), q = Q.filter(function (x) { return /Sánchez Cerro/.test(x.estacion); })[0] || Q[0];
+    // Acceso al monitor independiente; nunca anunciar como actual una media diaria antigua.
+    var rc = $('#sh-c-rio');
     if (rc) {
-      if (!q) rc.hidden = true;
-      else {
-        var med = q.qm != null ? q.qm : q.q07, nivel = String(q.nivel || ''), sin = !nivel || /normal/i.test(nivel);
-        rc.innerHTML = '<span class="sh-rio-ic">' + ic('rio', 24, '#0E7490') + '</span><span><small>RÍO ' + esc(String(q.rio || '').toUpperCase()) + ' · ' + esc(String(q.clave || q.estacion).toUpperCase()) + '</small>'
-          + '<span><b>' + r0(med) + ' m³/s</b> · ' + (sin ? 'sin alerta' : 'nivel ' + esc(nivel.toLowerCase())) + (q.pron_max ? ' · pico previsto de ' + r0(q.pron_max) + ' m³/s el ' + dia(q.pron_fecha) : '') + '</span></span>';
-      }
+      rc.hidden = false;
+      rc.innerHTML = '<span class="sh-rio-ic">' + ic('rio', 24, '#0E7490') + '</span><span><small>CAUDALES · 4 REGIONES</small><span><b>Ver monitoreo y pronóstico</b></span></span>' + ic('der', 18);
     }
   }
   var ZT = {}, GH = null, pGH = null;
@@ -461,7 +459,7 @@
   var ACC = [
     { id: 'radar', t: 'Radar/satélite', i: 'radar', bg: '#ECFCCB', fg: '#3F6212', f: function () { irVista('radar'); } },
     { id: 'calor', t: 'Mapa de calor', i: 'calor', bg: '#FFE4E6', fg: '#BE123C', f: function () { irVista('calor'); } },
-    { id: 'rios', t: 'Ríos', i: 'rio', bg: '#CFFAFE', fg: '#0E7490', f: function () { irVista('avisos'); } },
+    { id: 'rios', t: 'Caudales', i: 'rio', bg: '#CFFAFE', fg: '#0E7490', f: function () { irVista('caudales'); } },
     { id: 'graf', t: 'Gráficas', i: 'graf', bg: '#E0E7FF', fg: '#3730A3', f: function () { irVista('reg'); } },
     { id: 'nino', t: 'El Niño', i: 'nino', bg: '#FCE7F3', fg: '#BE185D', f: function () { irVista('nino'); } },
     { id: 'alertas', t: 'Mis alertas', i: 'sirena', bg: '#FFEDD5', fg: '#C2410C', f: function () { abrirAlertas(); } },
@@ -578,9 +576,9 @@
   }
   function resumen() {   // el del menú de Gotita: lo de la cabecera, más el río y el mar
     var t = [resumenCabecera()], b = $('#reg-tiempo button[aria-pressed="true"]'), reg = b ? b.getAttribute('data-v') : 'piura';
-    var Q = filas('caudales'), q = Q.filter(function (x) { return /Sánchez Cerro/.test(x.estacion); })[0];
+    var q = filas('hidro_operativo').filter(function (x) { return x.region === reg && x.hora_obs && x.q_obs != null && Date.now()-Date.parse(x.hora_obs+'-05:00') >= 0 && Date.now()-Date.parse(x.hora_obs+'-05:00') <= 3*3600e3; })[0];
     var N = filas('nino_semanal'), n = N[N.length - 1];
-    if (reg === 'piura' && q) t.push('El río Piura en Sánchez Cerro lleva ' + r0(q.qm != null ? q.qm : q.q07) + ' metros cúbicos por segundo.');
+    if (q) t.push('El último caudal medido de '+q.rio+' en '+q.estacion+', a las '+q.hora_obs.slice(11,16)+' del '+q.hora_obs.slice(8,10)+', fue '+r0(q.q_obs)+' metros cúbicos por segundo.');
     if (n && n.anom_nino12 != null) t.push('El mar en la región Niño uno más dos está ' + num(n.anom_nino12, 1) + ' grados sobre lo normal.');
     return t.join(' ');
   }
@@ -660,10 +658,10 @@
   var TOURA = null;
   var PASOS = [
     { s: '#sh-lugar', v: 'inicio', t: 'Tu ubicación', p: 'Toca aquí para elegir tu distrito. El botón de al lado te ubica donde estás. El mapa de calor y la tarjeta «En tu zona» usan este lugar.' },
-    { s: '#sh-campana', v: 'inicio', t: 'Avisos y ríos', p: 'La campana cuenta los avisos vigentes y se pone roja si hay uno importante. Tócala para ver los avisos, los ríos y tus alertas.' },
+    { s: '#sh-campana', v: 'inicio', t: 'Alertas', p: 'La campana cuenta los avisos vigentes y se pone roja si hay uno importante. Tócala para ver avisos oficiales y tus alertas.' },
     { s: '#tb-now', v: 'inicio', t: 'El tiempo ahora', p: 'El tiempo en la estación más cercana a ti. Toca el parlante y te leo el resumen. Debajo están las demás estaciones: toca una para cambiar.' },
     { s: '#sh-c-hoy', v: 'inicio', t: 'Pronóstico de hoy', p: 'El cielo, la lluvia y la mínima y máxima de hoy, con los tres días que vienen.' },
-    { s: '.sh-nav', v: 'inicio', t: 'Secciones de la app', p: 'Accede a las secciones desde la barra inferior.' },
+    { s: '.sh-nav', v: 'inicio', t: 'Secciones de la app', p: 'Accede a las secciones desde la barra inferior. Caudales abre el monitoreo de ríos y el pronóstico de corto y largo plazo.' },
     { s: '#tb-g-ava', v: 'inicio', t: 'Gotita', p: 'Tócame cuando quieras: te leo el resumen, activo tus alertas de lluvia o te ayudo a instalar la app.', fin: true }
   ];
   function empezarTour() { terminarTour(); TOURA = { i: 0 }; H.classList.add('sh-en-tour'); irVista('inicio'); setTimeout(mostrarPaso, 120); }
@@ -989,7 +987,7 @@
     cab.insertBefore(top, hdr || cab.firstChild); cab.insertBefore(tit, top.nextSibling);
     var ini = el('section', { id: 'sh-inicio', 'class': 'sh-sec', 'aria-label': 'Inicio' },
       '<div class="sh-card" id="sh-c-hoy"></div>'
-      + '<div class="sh-card"><div id="sh-c-zona"></div><button type="button" class="sh-rio" id="sh-c-rio" data-ir="avisos"></button></div>'
+      + '<div class="sh-card"><div id="sh-c-zona"></div><button type="button" class="sh-rio" id="sh-c-rio" data-ir="caudales"></button></div>'
       + '<div class="sh-card" style="grid-column:1/-1"><div class="sh-cab"><h3>Acceso rápido</h3><button type="button" class="sh-pers" id="sh-pers">' + ic('lapiz', 15, '#3730A3') + 'Personalizar</button></div><div class="sh-acc" id="sh-acc"></div></div>');
     tb.insertBefore(ini, tabs);
     var seg = el('div', { 'class': 'sh-seg', id: 'sh-seg-pron', role: 'group', 'aria-label': 'Pronóstico o registro' },
@@ -1006,9 +1004,11 @@
     var pie = $('#tb .tb-footer'); tb.insertBefore(cal, pie || null);
     var av = $('#avisos'); if (av) av.insertBefore(el('div', { 'class': 'sh-card sh-mis', id: 'sh-mis' }), av.firstChild);
     var hasRpp = !!$('#tab-observatorio');
-    var navItems = hasRpp ? NAV.concat([['observatorio', 'Observatorio Pluviométrico', 'lluvia']]) : NAV;
-    var nav = el('nav', { 'class': 'sh-nav' + (hasRpp ? ' sh-rpp-nav' : ''), 'aria-label': 'Secciones de la app' }, navItems.map(function (n) {
-      var m = {pron:'Pronóst.',radar:'Radar',calor:'Calor',observatorio:'Observ.'}[n[0]];
+    var hasHidro = !!$('#tab-caudales');
+    var navBase = NAV.slice(); if (hasHidro) navBase.splice(3,0,['caudales','Caudales','rio']);
+    var navItems = hasRpp ? navBase.concat([['observatorio', 'Observatorio Pluviométrico', 'lluvia']]) : navBase;
+    var nav = el('nav', { 'class': 'sh-nav' + (hasRpp ? ' sh-rpp-nav' : '') + (hasHidro ? ' sh-hidro-nav' : ''), 'aria-label': 'Secciones de la app' }, navItems.map(function (n) {
+      var m = {pron:'Pronóst.',radar:'Radar',caudales:'Caudales',calor:'Calor',observatorio:'Observ.'}[n[0]];
       return '<button type="button" data-v="' + n[0] + '" aria-label="' + n[1] + '"' + (m ? ' data-mobile-label="' + m + '"' : '') + '><span class="sh-ic">' + ic(n[2], 22) + '</span><span' + (m ? ' data-mobile-label="' + m + '"' : '') + '>' + n[1] + '</span></button>';
     }).join(''));
     document.body.appendChild(nav);
@@ -1052,7 +1052,7 @@
     if (!zonaElegida()) zonaInicial();
     if (window.dash && window.dash.onData) try { window.dash.onData(function () { pintarCampana(); pintarInicio(); }); } catch (e) {}
     try { history.replaceState({ shv: 'inicio' }, ''); } catch (e) {}
-    irVista('inicio', false);
+    irVista(hasHidro && location.hash === '#caudales' ? 'caudales' : 'inicio', false);
     if (!LS.get(TOUR, 0)) setTimeout(function () { if (!TOURA && vista === 'inicio' && !hojaAbierta) empezarTour(); }, 1800);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', armar); else armar();
