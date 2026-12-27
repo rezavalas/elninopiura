@@ -297,7 +297,7 @@
     var V = vigentes(), n = V.length, fuerte = V.some(function (a) { return /rojo|naranja|extrem|alerta|emergencia|fuerte/i.test(String(a.nivel || '')); });
     c.classList.toggle('sh-hay', !!fuerte);
     var b = c.querySelector('.sh-badge'); b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n);
-    c.setAttribute('aria-label', n ? 'Avisos vigentes: ' + n + '. Ver avisos y ríos' : 'Ver avisos y ríos');
+    c.setAttribute('aria-label', n ? 'Avisos vigentes: ' + n + '. Ver alertas' : 'Ver alertas');
   }
   window.tbUbicacionNorte = {actual:zona, elegir:hojaLugar, distritos:distritos, pronostico:pronGH};
   function hojaLugar(inicial) {
