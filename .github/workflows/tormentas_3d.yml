@@ -1,0 +1,48 @@
+name: Tormentas 3D Norte
+on:
+  schedule:
+    - cron: '5,15,25,35,45,55 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/tormentas_3d.yml'
+      - 'tormentas_3d.py'
+      - 'verifica_tormentas.py'
+      - 'glm_norte.py'
+      - 'distritos.json'
+permissions:
+  contents: write
+concurrency:
+  group: tormentas-3d
+  cancel-in-progress: false
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: tormentas-3d
+          path: salida
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Preparar lectores de NOAA
+        run: python -m pip install -q numpy h5py scipy requests
+      - name: Recuperar barridos y calcular movimiento
+        run: python -u tormentas_3d.py salida/tormentas.json
+      - name: Verificar los datos para las cuatro regiones
+        run: python verifica_tormentas.py salida/tormentas.json
+      - name: Actualizar exclusivamente la serie de Tormentas 3D
+        working-directory: salida
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- tormentas.json
+          git diff --cached --quiet && exit 0
+          git commit -m "GOES-19 y GLM $(date -u +%FT%RZ)"
+          git push origin HEAD:refs/heads/tormentas-3d
