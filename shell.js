@@ -369,7 +369,10 @@
     return TPRON;
   }
   function pronHoy() {   // como el tablero: Piura con su tabla propia; las demás, la tabla que tenga su estación
-    var e = ESTZ ? ESTZ.e : 'Piura', R = [], T = tablasPron(), i;
+    var e = (window.TB_OBSERVATORIO_ACTUAL && window.TB_OBSERVATORIO_ACTUAL()) || (ESTZ ? ESTZ.e : 'Piura'), R = [], T = tablasPron(), i;
+    if (window.TB_OBSERVATORIO_PRON && ['Piura','Talara','Tumbes','Chiclayo','Trujillo'].includes(e)) {
+      return { lugar:e, R:window.TB_OBSERVATORIO_PRON(e).filter(r=>String(r.fecha).slice(0,10)>=hoyLima()) };
+    }
     if (e === 'Piura') R = filas('pronostico');
     for (i = 0; i < T.length && !R.length; i++) if (T[i].est) R = filas(T[i].id).filter(function (r) { return r.estacion === e; });
     if (!R.length) { var id = sinTilde(e).replace(/\s+/g, '_'); for (i = 0; i < T.length; i++) if (T[i].id === id) R = filas(id); }
@@ -401,8 +404,10 @@
         + (v ? '<small class="sh-dia-h" title="Horario más probable; intensidad ' + esc(v.intensidad) + '">' + esc(v.rango) + (v.intensidad ? '<br>' + esc(v.intensidad) : '') + '</small>' : '') + '</div>';
     }).join('');
     var V0 = ventanaApp(h, P0.lugar);
+    var pp = window.TB_REPORTE_LLUVIA?.prevision?.(P0.lugar,h) || {mm:h.lluvia_mm};
+    var ppLabel = pp.desde ? 'De '+pp.desde+' a medianoche' : 'Total diario';
     c.innerHTML = '<div class="sh-cab"><h3>Pronóstico de hoy · ' + esc(P0.lugar) + '</h3><span class="sh-chip">' + dia(h.fecha) + '</span></div>'
-      + '<div class="sh-hoy"><span class="sh-hoy-ic">' + icCielo(h.cielo, 34) + '</span><span><b>' + esc(h.cielo) + '</b><span>Lluvia de ' + num(h.lluvia_mm, 1) + ' mm · probabilidad de ' + r0(h.prob_lluvia) + ' %</span>'
+      + '<div class="sh-hoy"><span class="sh-hoy-ic">' + icCielo(h.cielo, 34) + '</span><span><b>' + esc(h.cielo) + '</b><span>' + ppLabel + ' · ' + (pp.mm==null?'—':num(pp.mm,1)+' mm') + ' · probabilidad diaria ' + (h.prob_lluvia==null?'—':r0(h.prob_lluvia)+' %') + '</span>'
       + (V0 ? '<span class="sh-hoy-v">' + esc(V0.texto.charAt(0).toUpperCase() + V0.texto.slice(1)) + '</span>' : '') + '</span></div>'
       + '<div class="sh-rango"><div class="sh-rango-l"><span style="color:#0369A1">Mín. ' + r0(h.tmin) + '°</span><span style="color:#C2410C">Máx. ' + r0(h.tmax) + '°</span></div>'
       + '<div class="sh-rango-b" aria-hidden="true"><i style="left:' + pmin.toFixed(1) + '%;border:4px solid #0369A1"></i><i style="left:' + pmax.toFixed(1) + '%;border:4px solid #C2410C"></i></div>'
@@ -549,7 +554,7 @@
     else if (h['Máx']) hoy.push('máxima de ' + vozNum(h['Máx']) + ' grados');
     if (h.Lluvia) {
       var ll = h.Lluvia.split('·'), pr = vozNum(ll[0]).replace(/\s*%$/, '');
-      hoy.push(pr + ' por ciento de probabilidad de lluvia' + (ll[1] ? ', unos ' + ll[1].replace(/\s*mm/, '').trim() + ' milímetros desde ahora hasta la noche' : ''));
+      hoy.push(pr + ' por ciento de probabilidad de lluvia' + (ll[1] ? ', unos ' + ll[1].replace(/\s*mm/, ' milímetros').trim() : ''));
     }
     if (h['Lluvia más probable']) {   // «13–24 h · fuerte»
       var vm = h['Lluvia más probable'].split('·'), rg = vm[0].trim();
@@ -1048,6 +1053,8 @@
       if (v && v !== vista && vista !== 'inicio' && vista !== 'calor') irVista(v, false);
     }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
 
+    var nombre = $('#tb-now .tb-now-lugar');
+    if (nombre) new MutationObserver(pintarInicio).observe(nombre,{childList:true,characterData:true,subtree:true});
     pintarLugar(); pintarCampana(); aplicarZona(); pintarInicio(); pintarZona(); pintarAccesos();
     if (!zonaElegida()) zonaInicial();
     if (window.dash && window.dash.onData) try { window.dash.onData(function () { pintarCampana(); pintarInicio(); }); } catch (e) {}

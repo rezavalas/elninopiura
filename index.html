@@ -282,6 +282,7 @@
   window.__ldFin = function (fn) { clearInterval(window.__ldEspera); window.__ldAvance(1); setTimeout(fn, 420); };
 })();
 </script>
+<script src="observatorio.js"></script>
 <script>
 /* Abre el tablero: pide la página del día al programa de Google y la muestra. Si no hay señal, muestra la última guardada. */
 (function () {
@@ -338,6 +339,7 @@
   function pintar(html, guardadoEl) {
     window.__APP_GUARDADO__ = guardadoEl || '';
     window.tbAguaFuente = FUENTE;
+    if (window.tbActualizarObservatorio) html = window.tbActualizarObservatorio(html);
     html = html.replace(/<head[^>]*>/i, function (m) { return m + tapa() + CABEZA; });
     // d3 desde la misma dirección de la app: Chrome puede bloquear scripts de otros sitios escritos así con señal débil
     html = html.replace(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/d3\/[0-9.]+\/d3\.min\.js/g, 'd3.min.js');
@@ -378,7 +380,7 @@
     var ctl = window.AbortController ? new AbortController() : null, reloj = 0;
     function vigilar() { clearTimeout(reloj); reloj = setTimeout(function () { if (ctl) ctl.abort(); }, 20000); }   // se corta si pasan 20 s sin recibir nada
     vigilar();
-    fetch(FUENTE, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+    fetch(FUENTE.includes('?app=1') ? FUENTE+'&corte='+Math.floor(Date.now()/240000) : FUENTE, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       clearInterval(window.__ldEspera); vigilar();
       return conAvance(r, vigilar);
