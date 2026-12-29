@@ -1,7 +1,7 @@
 /* App del Tablero El Niño Piura: guarda lo necesario para abrir sin señal.
    La app misma se pide primero a la red, así cada cambio llega solo; la página del día la guarda index.html. */
-var VERSION = 'elninopiura-30';
-var BASE = ['./', './index.html', './app.js', './observatorio.js', './alertas.js', './pinar.js', './pinar-panel.js', './pinar-directo.js', './config.js', './shell.js', './shell.css', './inundaciones.js', './lluvia72.js', './inundaciones.css', './era5.js', './era5.css', './imerg.js', './imerg.css', './leaflet.js', './leaflet.css', './distritos.json', './d3.min.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './icono-180.png', './favicon-32.png'];
+var VERSION = 'elninopiura-31';
+var BASE = ['./', './index.html', './app.js', './observatorio.js', './alertas.js', './pinar.js', './pinar-panel.js', './pinar-directo.js', './config.js', './shell.js', './shell.css', './inundaciones.js', './lluvia72.js', './radar-3d.js', './inundaciones.css', './era5.js', './era5.css', './imerg.js', './imerg.css', './leaflet.js', './leaflet.css', './distritos.json', './d3.min.js', './manifest.webmanifest', './icono-192.png', './icono-512.png', './icono-maskable-512.png', './icono-180.png', './favicon-32.png'];
 
 // Avisos de lluvia y de crecida de Gotita (Firebase Cloud Messaging): llegan aunque la app esté cerrada.
 // El aviso vibra y trae la probabilidad; al tocarlo Gotita lo lee con la voz del parlante. Con la app abierta detrás, la lluvia se lee y la crecida no.
@@ -77,7 +77,11 @@ self.addEventListener('fetch', function (e) {
       if (resp.ok) { var copia = resp.clone(); caches.open(VERSION).then(function (c) { c.put(r, copia); }); }
       return resp;
     }).catch(function () {
-      return caches.match(r, { ignoreSearch: true }).then(function (m) { return m || caches.match('./index.html'); });
+      return caches.match(r, { ignoreSearch: true }).then(function (m) { if (m) return m;
+        if (/\/(Tormentas_3D_Norte\.html|three-r160\.min\.js)$/.test(u.pathname)) {
+          return new Response('Conéctate a internet para abrir Tormentas 3D por primera vez.', {status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+        }
+        return caches.match('./index.html'); });
     }));
     return;
   }
