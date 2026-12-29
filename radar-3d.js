@@ -1,4 +1,4 @@
-// Abrir únicamente al solicitarlo. El episodio archivado se mantiene aislado del radar en vivo.
+// Abrir únicamente al solicitarlo. La serie NOAA se consulta en el visor, separada de las alertas.
 (() => {
   const source = new URL('Tormentas_3D_Norte.html', document.currentScript.src);
   function mount() {
@@ -9,7 +9,7 @@
     open.id = 'stormDemo';
     open.setAttribute('aria-haspopup','dialog');
     open.style.cssText = 'box-sizing:border-box;display:flex;align-items:center;text-align:left;gap:12px;margin:0 auto 14px;padding:13px 16px;background:linear-gradient(106deg,#092845,#075762);color:white;border:1px solid #267e8d;border-radius:15px;font:600 16px/1.4 system-ui;width:100%;cursor:pointer';
-    open.innerHTML = '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#72f1d4" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 12 18 4l16 8-16 8zM2 18l16 8 16-8M2 24l16 8 16-8"/></svg><span>Tormentas 3D <small style="color:#a0f5e9;font-size:12px">· Experimental</small><small style="display:block;color:#d5eeff;font:400 12px/1.6 system-ui">Archivo del 29 dic 2026 · 01:59 – 04:49 h</small></span><span aria-hidden="true" style="margin-left:auto;font-size:25px">›</span>';
+    open.innerHTML = '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#72f1d4" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 12 18 4l16 8-16 8zM2 18l16 8 16-8M2 24l16 8 16-8"/></svg><span>Tormentas 3D <small style="color:#a0f5e9;font-size:12px">· Experimental</small><small style="display:block;color:#d5eeff;font:400 12px/1.6 system-ui">GOES-19 · Rayos y trayectorias · Actualización automática</small></span><span aria-hidden="true" style="margin-left:auto;font-size:25px">›</span>';
     box.prepend(open);
     open.onclick = () => {
       if(document.getElementById('stormView')) return;
@@ -21,7 +21,7 @@
       const d = document.createElement('dialog');
       if (!d.showModal) { window.open(url.href,'_blank','noopener,noreferrer'); return; }
       d.id='stormView';
-      d.setAttribute('aria-label','Tormentas 3D · Archivo experimental');
+      d.setAttribute('aria-label','Tormentas 3D · Serie experimental');
       d.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;background:#061523;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:0;overflow:hidden;overscroll-behavior:contain';
       const back=document.createElement('button');
       back.type='button';
@@ -30,7 +30,7 @@
       back.onclick=()=>d.close();
       const frame=document.createElement('iframe');
       frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
-      frame.title='Tormentas 3D · archivo';
+      frame.title='Tormentas 3D · Norte del Perú';
       frame.style.cssText='display:block;width:100%;height:calc(100% - 44px);border:0';
       const prev=document.documentElement.style.overflow;
       document.documentElement.style.overflow='hidden';
@@ -40,7 +40,7 @@
       d.showModal();
       back.focus();
       const message = text => '<!doctype html><html lang="es"><meta charset="utf-8"><body style="background:#061523;color:white;font:16px system-ui;padding:24px">'+text+'</body></html>';
-      frame.srcdoc=message('Cargando el episodio del 29 dic 2026…');
+      frame.srcdoc=message('Cargando el visor GOES-19…');
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),45000);
       d.addEventListener('close',()=>controller.abort(),{once:true});
@@ -57,7 +57,7 @@
         frame.srcdoc=html.replace(marker,()=>'<script>'+lib+'</script>')
           .replace('<html lang="es">','<html lang="es" data-ubigeo="'+url.hash.slice(1)+'">');
       }).catch(()=>{
-        if(d.open)frame.srcdoc=message('No se pudo abrir el archivo. Conéctate a internet y vuelve a abrir Tormentas 3D desde Radar.');
+        if(d.open)frame.srcdoc=message('No se pudo abrir el visor. Conéctate a internet y vuelve a abrir Tormentas 3D desde Radar.');
       }).finally(()=>clearTimeout(timer));
     };
   }
