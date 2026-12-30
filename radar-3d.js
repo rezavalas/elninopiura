@@ -61,7 +61,7 @@
         return response.text();
       }
       const marker='<script src="three-r160.min.js"></script>';
-      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2.1.3',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
+      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2.1.6',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
         html=terrainDetail(html,dem);
         if(!html.includes(marker)||!lib.startsWith('/*The MIT License')||!lib.includes('THREE'))throw Error('Recursos incompletos');
         if(!d.open) return;
