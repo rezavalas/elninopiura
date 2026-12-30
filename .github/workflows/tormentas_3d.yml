@@ -19,7 +19,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 105
+    timeout-minutes: 359
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,7 @@ jobs:
             git -C salida commit -m "GOES-19 y GLM $(date -u +%FT%RZ)" &&
             git -C salida push origin HEAD:refs/heads/tormentas-3d
           }
-          fin=$(( $(date +%s) + 5400 ))
+          fin=$(( $(date +%s) + 20700 ))
           ok=0
           while (( $(date +%s) < fin )); do
             ok=0
@@ -57,7 +57,7 @@ jobs:
             ahora=$(date +%s)
             siguiente=$(( (ahora-180)/600*600+780 ))
             ultimo=$(python -c 'import json;print(json.load(open("salida/tormentas.json"))["frames"][-1]["t"])' || echo 0)
-            if (( (ok==0 || ahora-ultimo > 720) && siguiente-ahora > 120 )); then siguiente=$((ahora+120)); fi
+            if (( (ok==0 || ahora-ultimo > 600) && siguiente-ahora > 120 )); then siguiente=$((ahora+120)); fi
             if (( siguiente >= fin )); then break; fi
             sleep "$((siguiente-ahora))"
           done
