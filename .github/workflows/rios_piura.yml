@@ -1,0 +1,35 @@
+name: Lecturas PHISIS Piura
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+    paths: ['rios_piura.py', '.github/workflows/rios_piura.yml']
+permissions:
+  contents: write
+concurrency:
+  group: rios-piura
+  cancel-in-progress: false
+jobs:
+  leer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp rios_piura.py /tmp/medir.py
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          if git ls-remote --exit-code origin refs/heads/rios-piura; then
+            git fetch --depth=1 origin refs/heads/rios-piura
+            git checkout --detach FETCH_HEAD
+          fi
+          for i in {1..16}; do
+            if timeout 100 python /tmp/medir.py; then
+              git add rios_piura.json
+              if ! git diff --cached --quiet; then git commit -m "Lecturas PHISIS de Piura"; fi
+              git push origin HEAD:refs/heads/rios-piura || echo "::warning::Reintentar publicación"
+            fi
+            if [ "$i" != 16 ]; then sleep 1200; fi
+          done
