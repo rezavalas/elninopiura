@@ -71,7 +71,7 @@ id('viz').append(top);
 const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
 const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
 const panel=document.createElement('div');panel.id='flightPanel';
-panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. La altura está exagerada en el modelo. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
+panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. La altura está exagerada en el modelo. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
 id('viz').after(panel);
 const guide=document.createElement('p');guide.textContent='Exploración interior V2.0: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
 document.querySelector('header h1').textContent='Tormentas 3D V2.0';
@@ -255,6 +255,41 @@ function hud(f,o){
  const b=bearing();id('flightHeading').textContent=['N','NE','E','SE','S','SO','O','NO'][Math.round(b/45)%8]+' · '+String(b).padStart(3,'0')+'°';
  id('flightCore').disabled=!nearestCore();
 }
+function flightCities(){
+ if(!state.cities||!rows.length)return;
+ const mobile=W<600, here=[flight.x,flight.y], mid=W/2, occupied=[
+ [mid-45,H/2-32,mid+45,H/2+48],[0,0,164,70],[W-122,0,W,60],
+ [0,H-102,126,H],[W-158,H-106,W,H]];
+ const candidates=[];
+ for(const r of rows){
+  const [x,y]=ll(r),dist=km([x,y],here);
+  if(dist>165||x<0||x>320||y<0||y>340)continue;
+  const p=cpuProject(pos(x,y,ground(x,y)+.12));
+  if(p&&p[0]>5&&p[0]<W-5&&p[1]>5&&p[1]<H-5)candidates.push({p,r,dist,chosen:r[0]===selected[0]});
+ }
+ candidates.sort((a,b)=>b.chosen-a.chosen||a.dist-b.dist);
+ ctx.save();ctx.textBaseline='middle';ctx.textAlign='center';
+ ctx.font='600 '+(mobile?11:12)+'px system-ui,sans-serif';
+ let count=0;
+ for(const {p:[x,y],r,dist,chosen} of candidates){
+  const label=r[1]+' · '+Math.round(dist)+' km',w=ctx.measureText(label).width+18;
+  if(w>W-16)continue;
+  const preferred=mobile&&Math.abs(x-mid)<w/2+46?mid+(x<mid?-1:1)*(w/2+52):x;const cx=limit(preferred,w/2+6,W-w/2-6),l=cx-w/2;
+  for(const offset of [-29,-57,29,-85]){
+   const cy=y+offset,top=cy-11;
+   if(top<5||top+22>H-5||occupied.some(([a,b,c,d])=>l<c+5&&l+w>a-5&&Math.min(top,y)<d+3&&Math.max(top+22,y)>b-3))continue;
+   const color=chosen?'#ffda80':'#7ef4df';
+   line([x,y],[cx,cy],color,1.2);dot([x,y],4,'#082137');dot([x,y],2.6,color);
+   ctx.fillStyle=chosen?color:'rgba(5,24,41,.90)';
+   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(l,top,w,22,6);else ctx.rect(l,top,w,22);ctx.fill();
+   ctx.fillStyle=chosen?'#092237':'#f2fcff';ctx.fillText(label,cx,cy);
+   occupied.push([l,top,l+w,top+22]);count++;break;
+  }
+  if(count>=(mobile?5:10))break;
+ }
+ ctx.restore();
+}
+
 let stepDt=0;
 draw=function(){
  if(!flight.active)return oldDraw();
@@ -272,6 +307,7 @@ draw=function(){
  if(renderer){scene.fog=under?new T.FogExp2(0x9cb7c4,.021+Math.min(o.rate,40)*.00065):new T.FogExp2(0x16374e,.0019);
  rain(f,stepDt);renderer.render(scene,camera);scene.fog=null;rainMesh.visible=false;}
  else cpuDraw(f,o,Math.min(.12,stepDt*2),under);
+ flightCities();
  if(performance.now()-lastHud>150){hud(f,o);lastHud=performance.now()}
 };
 function tick(t){
