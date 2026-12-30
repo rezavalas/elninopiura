@@ -145,7 +145,7 @@ function motion(p,dt){
 // Rain streaks are a deliberately stylised rendering, keyed to RRQPE below each particle.
 // A missing or zero estimate never spawns synthetic precipitation.
 let rainMesh=null,rainPos=null,particles=[],rainClock=0,terrainRaster=null,paintedFrame=null,softLast=0;
-const particleCount=reduced?240:650;
+const particleCount=reduced?240:(document.documentElement.clientWidth<760?950:1600);
 function initRain(){
  if(!particles.length){let seed=7351;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);particles=Array.from({length:particleCount},()=>[rnd()*22-11,rnd()*22-11,rnd()*24,rnd()])}
  rainPos=new Float32Array(particleCount*6);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(rainPos,3).setUsage(T.DynamicDrawUsage));
@@ -156,18 +156,18 @@ function rain(f,dt){
  if(!rainMesh)initRain();
  rainMesh.visible=state.rain;
  if(!state.rain)return;
- if(!reduced)rainClock+=dt*17;
+ if(!reduced)rainClock+=dt*14;
  let shown=0;
  for(const p of particles){
   const x=flight.x+p[0]/2.21,y=flight.y+p[1]/2.22,o=safeInfo(f,x,y);
   if(!o||!(o.rate>=.5)||p[3]>Math.min(1,.08+o.rate/35))continue;
   const floor=ground(x,y),top=Number.isFinite(o.h)?o.h*6:null;
   if(top===null||top<=floor)continue;
-  const yy=flight.alt*6+((p[2]-rainClock)%24+24)%24-12;
+  const yy=flight.alt*6+((p[2]-rainClock*(.8+.4*(p[0]+11)/22))%24+24)%24-12;
   if(yy<floor||yy>top)continue;
   const v=pos(x,y,yy),off=shown++*6;
   rainPos[off]=v.x;rainPos[off+1]=v.y;rainPos[off+2]=v.z;
-  rainPos[off+3]=v.x+.04;rainPos[off+4]=v.y+Math.min(1.4,.35+o.rate/26);rainPos[off+5]=v.z+.04;
+  rainPos[off+3]=v.x;rainPos[off+4]=Math.min(top,v.y+(.32+o.rate/45)*(.7+p[3]));rainPos[off+5]=v.z;
  }
  rainMesh.geometry.setDrawRange(0,shown*2);rainMesh.geometry.attributes.position.needsUpdate=true;
 }
@@ -220,12 +220,12 @@ function cpuDraw(f,o,dt,under){
  if(under){ctx.fillStyle='rgba(178,201,211,.18)';ctx.fillRect(0,0,W,H)}
  if(!state.rain)return;
  if(!particles.length)initRain();
- if(!reduced)rainClock+=dt*17;
+ if(!reduced)rainClock+=dt*14;
  ctx.strokeStyle='rgba(182,232,252,.66)';ctx.lineWidth=1.25;ctx.beginPath();
  for(const p of particles){
   const x=flight.x+p[0]/2.21,y=flight.y+p[1]/2.22,t=safeInfo(f,x,y);
   if(!t||!(t.rate>=.5)||p[3]>Math.min(1,.08+t.rate/35)||t.h==null)continue;
-  const yy=flight.alt*6+((p[2]-rainClock)%24+24)%24-12;
+  const yy=flight.alt*6+((p[2]-rainClock*(.8+.4*(p[0]+11)/22))%24+24)%24-12;
   if(yy<ground(x,y)||yy>t.h*6)continue;
   const a=cpuProject(pos(x,y,yy)),b=cpuProject(pos(x,y,yy+Math.min(1.4,.35+t.rate/26)));
   if(a&&b){ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}
@@ -280,6 +280,34 @@ function tick(t){
  if(!document.hidden){motion(new Set([...keys,...touch.values()]),stepDt);render()}
  flight.raf=requestAnimationFrame(tick);
 }
+// Suavizado visual limitado a caras válidas. No cambia las lecturas GOES.
+const buildOriginal=buildClouds;
+buildClouds=function(){
+ buildOriginal();
+ if(!renderer||!clouds)return;
+ const g=clouds.geometry,ix=g.index?.array;
+ if(!ix?.length)return;
+ const p=g.attributes.position,c=g.attributes.color;
+ const ring=Array.from({length:p.count},()=>new Set()),rgba=new Float32Array(4*p.count);
+ for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){
+  const a=ix[i+k],b=ix[i+(k+1)%3];ring[a].add(b);ring[b].add(a);
+ }
+ const heights=p.array.slice();
+ ring.forEach((near,i)=>{
+  if(!near.size)return;
+  let sum=0,weight=0;
+  const h=heights[3*i+1];
+  for(const j of near){
+   const d=heights[3*j+1]-h,w=1/(1+d*d/144);
+   sum+=d*w;weight+=w;
+  }
+  p.setY(i,h+Math.max(-1.8,Math.min(1.8,.55*sum/(1+weight))));
+  rgba.set([c.getX(i),c.getY(i),c.getZ(i),near.size>=6?1:near.size>=4?.74:.42],4*i);
+ });
+ g.setAttribute('color',new T.BufferAttribute(rgba,4));g.computeVertexNormals();
+};
+if(ready&&renderer&&frames.length)buildClouds();
+
 update=function(){
  oldUpdate();startButton.disabled=!ready;startButton.title=renderer?'Exploración 3D con WebGL':'Exploración 3D ligera (sin WebGL)';
  if(flight.active){id('caption').textContent=(renderer?'Exploración virtual':'Exploración virtual · 3D ligero (sin WebGL)')+' · '+(frames[idx]?.missing?'GLM parcial':'GOES-19')+' · Fecha del barrido visible. No usar como aviso de seguridad.';if(frames.length)hud(frames[idx],safeInfo(frames[idx],flight.x,flight.y))}
