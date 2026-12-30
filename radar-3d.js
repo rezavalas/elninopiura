@@ -21,7 +21,7 @@
       const d = document.createElement('dialog');
       if (!d.showModal) { window.open(url.href,'_blank','noopener,noreferrer'); return; }
       d.id='stormView';
-      d.setAttribute('aria-label','Tormentas 3D V2.1 · Serie experimental');
+      d.setAttribute('aria-label','Tormentas 3D V3.4 · Serie experimental');
       d.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;background:#061523;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:0;overflow:hidden;overscroll-behavior:contain';
       const back=document.createElement('button');
       back.type='button';
@@ -61,7 +61,7 @@
         return response.text();
       }
       const marker='<script src="three-r160.min.js"></script>';
-      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2.1.6',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
+      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=3.4.0',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
         html=terrainDetail(html,dem);
         if(!html.includes(marker)||!lib.startsWith('/*The MIT License')||!lib.includes('THREE'))throw Error('Recursos incompletos');
         if(!d.open) return;
