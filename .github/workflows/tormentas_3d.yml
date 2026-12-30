@@ -19,7 +19,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 105
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,16 +33,32 @@ jobs:
           python-version: '3.12'
       - name: Preparar lectores de NOAA
         run: python -m pip install -q numpy h5py scipy requests
-      - name: Recuperar barridos y calcular movimiento
-        run: python -u tormentas_3d.py salida/tormentas.json
-      - name: Verificar los datos para las cuatro regiones
-        run: python verifica_tormentas.py salida/tormentas.json
-      - name: Actualizar exclusivamente la serie de Tormentas 3D
-        working-directory: salida
+      - name: Mantener la serie de diez minutos y recuperar retrasos
+        shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- tormentas.json
-          git diff --cached --quiet && exit 0
-          git commit -m "GOES-19 y GLM $(date -u +%FT%RZ)"
-          git push origin HEAD:refs/heads/tormentas-3d
+          set -eu
+          git -C salida config user.name "github-actions[bot]"
+          git -C salida config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ciclo() {
+            git -C salida fetch --depth=1 origin refs/heads/tormentas-3d &&
+            git -C salida reset --hard FETCH_HEAD &&
+            timeout 240 python -u tormentas_3d.py salida/tormentas.json &&
+            python verifica_tormentas.py salida/tormentas.json &&
+            git -C salida add -- tormentas.json || return 1
+            git -C salida diff --cached --quiet && return 0
+            git -C salida commit -m "GOES-19 y GLM $(date -u +%FT%RZ)" &&
+            git -C salida push origin HEAD:refs/heads/tormentas-3d
+          }
+          fin=$(( $(date +%s) + 5400 ))
+          ok=0
+          while (( $(date +%s) < fin )); do
+            ok=0
+            if ciclo; then ok=1; else echo "::warning::Fallo de captura o publicación, se reintentará"; fi
+            ahora=$(date +%s)
+            siguiente=$(( (ahora-180)/600*600+780 ))
+            ultimo=$(python -c 'import json;print(json.load(open("salida/tormentas.json"))["frames"][-1]["t"])' || echo 0)
+            if (( (ok==0 || ahora-ultimo > 720) && siguiente-ahora > 120 )); then siguiente=$((ahora+120)); fi
+            if (( siguiente >= fin )); then break; fi
+            sleep "$((siguiente-ahora))"
+          done
+          test "$ok" = 1
