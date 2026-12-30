@@ -1064,3 +1064,42 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', armar); else armar();
 })();
+
+;window.addEventListener('load',function riosPiura(){
+ const s=document.getElementById('ho-station'),box=document.getElementById('reg-cau');
+ if(!s||!box)return;
+ const info=document.createElement('div');
+ info.style.cssText='padding:12px;background:#eef8fc;color:#103550;border-radius:12px;margin-bottom:10px;line-height:1.6';
+ info.innerHTML='<b>Piura · Mediciones SENAMHI</b><div></div><a href="https://www.facebook.com/coerpiura/?locale=es_LA" target="_blank" rel="noopener noreferrer">Consultar partes del COER Piura ↗</a> · Consulta externa';
+ box.after(info);
+ function show(){info.hidden=!['210503','47E0415A','47E0B1DE','47E9177A'].includes(s.value)&&!box.querySelector('[data-v="piura"][aria-pressed="true"]')}
+ box.addEventListener('click',()=>setTimeout(show,0));s.addEventListener('change',show);show();
+ async function refresh(){
+ const rows=window.dash?.data('hidro_operativo')?.data;
+ if(!Array.isArray(rows))return;
+ for(const branch of ['rios-piura','main']){
+ try{
+ const response=await fetch('https://raw.githubusercontent.com/rezavalas/elninopiura/'+branch+'/rios_piura.json?t='+Math.floor(Date.now()/300000),{cache:'no-store',signal:AbortSignal.timeout(12000)});
+ if(!response.ok)continue;
+ const data=await response.json();
+ for(const r of rows.filter(x=>x.region==='piura')){
+ const values=data[r.id];if(!Array.isArray(values))continue;
+ const valid=values.filter(([t,q])=>Number.isFinite(q)&&q>=0&&Date.parse(t+':00-05:00')<=Date.now());
+ if(!valid.length)continue;
+ const [t,q]=valid.at(-1);
+ if(r.hora_obs&&r.hora_obs>=t)continue;
+ r.obs=Array.from(new Map([...(r.obs||[]),...valid])).sort(([a],[b])=>a.localeCompare(b)).slice(-100);
+ r.hora_obs=t;r.q_obs=q;
+ }
+ break;
+ }catch{}
+ }
+ info.querySelector('div').replaceChildren(...rows.filter(r=>r.region==='piura'&&Number.isFinite(r.q_obs)&&r.hora_obs).map(r=>{
+ const d=document.createElement('div');
+ d.textContent=r.estacion+' · '+r.q_obs.toFixed(2).replace('.',',')+' m³/s · '+r.hora_obs.slice(8,10)+'/'+r.hora_obs.slice(5,7)+' '+r.hora_obs.slice(11,16)+' h'+(Date.now()-Date.parse(r.hora_obs+':00-05:00')>14400000?' · atrasado':'');
+ return d;
+ }));
+ if(info.hidden===false&&s.value)s.dispatchEvent(new Event('change'));
+ }
+ refresh();setInterval(refresh,300000);
+});
