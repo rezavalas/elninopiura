@@ -66,16 +66,16 @@ const startButton=document.createElement('button');
 startButton.id='flightStart'; startButton.type='button'; startButton.textContent='Explorar interior 3D'; startButton.disabled=true; startButton.setAttribute('aria-pressed','false');
 id('bar').append(startButton);
 const top=document.createElement('div');top.id='flightTop';
-top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V2.0</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
+top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V2.1</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
 id('viz').append(top);
 const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
 const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
 const panel=document.createElement('div');panel.id='flightPanel';
 panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. La altura está exagerada en el modelo. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
 id('viz').after(panel);
-const guide=document.createElement('p');guide.textContent='Exploración interior V2.0: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
-document.querySelector('header h1').textContent='Tormentas 3D V2.0';
-document.title='Tormentas 3D V2.0 · Norte del Perú';
+const guide=document.createElement('p');guide.textContent='Volumen nuboso ilustrativo bajo topes GOES. Exploración interior V2.1: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
+document.querySelector('header h1').textContent='Tormentas 3D V2.1';
+document.title='Tormentas 3D V2.1 · Norte del Perú';
 
 const camera=new T.PerspectiveCamera(67,1,.10,2200);
 const flight={active:false,x:160,y:170,alt:3,yaw:0,pitch:-.13,last:0,raf:0,oldFocus:null,oldAngle:0,oldAz:0,oldZoom:0};
@@ -292,7 +292,8 @@ function flightCities(){
 
 let stepDt=0;
 draw=function(){
- if(!flight.active)return oldDraw();
+ if(!flight.active){if(volume)volume.visible=!state.path&&angle<1.5;return oldDraw()}
+ if(volume)volume.visible=true;
  dirty=false;if(!frames.length){leave();return}
  if(!renderer&&performance.now()-softLast<45)return;softLast=performance.now();
  const f=frames[idx],o=safeInfo(f,flight.x,flight.y);
@@ -317,10 +318,43 @@ function tick(t){
  flight.raf=requestAnimationFrame(tick);
 }
 // Suavizado visual limitado a caras válidas. No cambia las lecturas GOES.
+// Fase 1. Volumen ilustrativo bajo cada tope válido. Geometría reutilizable.
+let volume;
+function volumeAt(f){
+ if(!volume){
+  const mat=new T.MeshLambertMaterial({transparent:true,opacity:.52,depthWrite:false});
+  mat.onBeforeCompile=s=>{
+   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+    diffuseColor.a*=smoothstep(0.0,0.62,abs(dot(normalize(normal),normalize(vViewPosition))));
+    #include <opaque_fragment>`);
+  };
+  volume=new T.InstancedMesh(new T.SphereGeometry(1,10,7),mat,f.h.length*2);
+  volume.frustumCulled=false;volume.renderOrder=2;
+ }
+ clouds.add(volume);
+ const obj=new T.Object3D(),white=new T.Color(0xf2fbff);
+ let n=0;
+ for(let i=0;i<f.h.length;i++){
+  const x=i%65*5,y=Math.floor(i/65)*5,t=f.c[i]-110,h=f.h[i]*.6,room=h-ground(x,y);
+  if(f.h[i]===255||t> -20||room<2)continue;
+  const col=new T.Color().fromBufferAttribute(clouds.geometry.attributes.color,i).lerp(white,.30);
+  for(let j=0;j<(t< -38?2:1);j++){
+   const seed=i*13.731+j*71.44,r=j?4.9:8.2,dy=Math.min(room*.46,4+(-t-20)*.16)*(j?.68:1);
+   obj.position.copy(pos(x,y,h-dy-(j?dy*.55:0)));
+   obj.position.x+=Math.cos(seed)*(j?6:1.6);obj.position.z+=Math.sin(seed)*(j?6:1.6);
+   obj.scale.set(r,dy,r*(1+.18*Math.sin(seed)));obj.updateMatrix();
+   volume.setMatrixAt(n,obj.matrix);volume.setColorAt(n++,col);
+  }
+ }
+ volume.count=n;volume.instanceMatrix.needsUpdate=true;
+ if(volume.instanceColor)volume.instanceColor.needsUpdate=true;
+}
+
 const buildOriginal=buildClouds;
 buildClouds=function(){
  buildOriginal();
  if(!renderer||!clouds)return;
+ volumeAt(frames[idx]);
  const g=clouds.geometry,ix=g.index?.array;
  if(!ix?.length)return;
  const p=g.attributes.position,c=g.attributes.color;
