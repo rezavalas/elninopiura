@@ -1,0 +1,31 @@
+name: Pronóstico fluvial GloFAS
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '34 */2 * * *'
+  push:
+    branches: [main]
+    paths: ['pron_rios.py', '.github/workflows/pron_rios.yml']
+permissions:
+  contents: write
+concurrency:
+  group: pron-rios
+  cancel-in-progress: false
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp pron_rios.py /tmp/actualizar.py
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          if git ls-remote --exit-code origin refs/heads/pron-rios; then
+            git fetch --depth=1 origin refs/heads/pron-rios
+            git checkout --detach FETCH_HEAD
+          fi
+          python /tmp/actualizar.py || (sleep 15 && python /tmp/actualizar.py)
+          git add pron_rios.json
+          if ! git diff --cached --quiet; then git commit -m 'Consulta GloFAS UTC'; fi
+          git push origin HEAD:refs/heads/pron-rios
