@@ -100,7 +100,7 @@ function enter(){
  flight.savedCloud=state.cloud;if(!renderer){state.cloud=true;const b=document.querySelector('[data-layer=cloud]');b.disabled=false;b.setAttribute('aria-pressed','true')}
  stop();if(spin){clearInterval(spin);spin=0;id('spin').setAttribute('aria-pressed','false')}
  flight.oldFocus=focus.clone();flight.oldAngle=angle;flight.oldAz=az;flight.oldZoom=zoom;
- flight.active=true;document.body.classList.add('flight-on');startButton.setAttribute('aria-pressed','true');startButton.textContent='Salir de exploración';
+ veil=0;flight.active=true;document.body.classList.add('flight-on');startButton.setAttribute('aria-pressed','true');startButton.textContent='Salir de exploración';
  canvas.tabIndex=0;canvas.setAttribute('aria-label','Exploración en primera persona. Arrastra para mirar; W A S D y E Q para desplazarte.');canvas.focus({preventScroll:true});
  jump(ll(selected),false);flight.last=0;flight.raf=requestAnimationFrame(tick);update();
 }
@@ -217,7 +217,7 @@ function cpuDraw(f,o,dt,under){
   ctx.beginPath();ctx.moveTo(face.points[0][0],face.points[0][1]);for(const p of face.points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();ctx.stroke();
  }
  ctx.globalAlpha=1;
- if(under){ctx.fillStyle='rgba(178,201,211,.18)';ctx.fillRect(0,0,W,H)}
+ if(veil){ctx.fillStyle='rgba(178,201,211,'+(.62*veil)+')';ctx.fillRect(0,0,W,H)}
  if(!state.rain)return;
  if(!particles.length)initRain();
  if(!reduced)rainClock+=dt*14;
@@ -251,7 +251,7 @@ function hud(f,o){
  if(o?.h==null||o?.c==null)status+=' · Topes incompletos';
  if(f.missing)status+=' · GLM incompleto: '+f.missing+' intervalos faltantes, '+fl+' destellos disponibles';
  if(o?.h!=null)status+=flight.alt>o.h?' · Sobre el tope estimado':' · Bajo el tope estimado; base nubosa desconocida';
- id('flightQuality').textContent=status;
+ id('flightQuality').textContent=status+(veil>.04?' · Visibilidad simulada':'');
  const b=bearing();id('flightHeading').textContent=['N','NE','E','SE','S','SO','O','NO'][Math.round(b/45)%8]+' · '+String(b).padStart(3,'0')+'°';
  id('flightCore').disabled=!nearestCore();
 }
@@ -290,10 +290,45 @@ function flightCities(){
  ctx.restore();
 }
 
+// Fase 5. Enlaces retrospectivos solo en barridos contiguos.
+function historyOf(i,c){
+ const trail=[];
+ if(!c)return trail;
+ trail.push(c);
+ while(i>0&&trail.length<7&&c[2]&&Math.abs(frames[i].t-frames[i-1].t-600)<=5){
+  const target=[c[0]-c[2][0],c[1]-c[2][1]];
+  const matches=frames[i-1].cores.filter(p=>km(target,p)<=8);
+  if(matches.length!==1)break;
+  const prev=matches[0];
+  if(frames[i].cores.filter(q=>q[2]&&km([q[0]-q[2][0],q[1]-q[2][1]],prev)<=8).length!==1)break;
+  trail.push(prev);c=prev;i--;
+ }
+ return trail;
+}
+function trace(){
+ const trail=historyOf(idx,frames[idx]?.cores[core]);
+ if(trail.length<2)return;
+ ctx.save();ctx.setLineDash([4,4]);
+ const screen=p=>project(p[0],p[1],ground(p[0],p[1]));
+ for(let i=1;i<trail.length;i++){
+  const a=screen(trail[i-1]),b=screen(trail[i]);
+  line(a,b,'#052536',5);line(a,b,'#94ffed',2);dot(b,3,'#94ffed');
+ }
+ ctx.restore();
+}
+// Fase 6. Atenuación ilustrativa, sin convertir tasa en visibilidad medida.
+let veil=0;
+function haze(o,dt){
+ const inside=state.rain&&Number.isFinite(o?.rate)&&o.h!=null&&flight.alt<o.h;
+ const target=inside?Math.min(1,Math.log1p(Math.max(0,o.rate))/Math.log(51)):0;
+ veil=!inside||reduced?target:veil+(target-veil)*(1-Math.exp(-dt*4));
+ return veil;
+}
+
 let stepDt=0;
 draw=function(){
  if(glow)glow.visible=state.cloud&&state.fl&&(flight.active||angle<1.5);
- if(!flight.active){if(volume)volume.visible=!state.path&&angle<1.5;return oldDraw()}
+ if(!flight.active){if(volume)volume.visible=!state.path&&angle<1.5;oldDraw();if(state.path&&ready&&frames.length)trace();return}
  if(volume)volume.visible=true;
  dirty=false;if(!frames.length){leave();return}
  if(!renderer&&performance.now()-softLast<45)return;softLast=performance.now();
@@ -306,7 +341,8 @@ draw=function(){
  if(renderer&&clouds&&curtain){clouds.visible=state.cloud;clouds.material.opacity=.78;curtain.visible=state.rain}
  // Fog is a visual cue only: no retrieved cloud-base or droplet profile exists.
  const under=state.cloud&&o?.h!=null&&o.c!=null&&o.c<=-20&&flight.alt<o.h&&flight.alt>ground(flight.x,flight.y)/6+.25&&o.rate!==null&&o.rate>=.5;
- if(renderer){scene.fog=under?new T.FogExp2(0x9cb7c4,.021+Math.min(o.rate,40)*.00065):new T.FogExp2(0x16374e,.0019);
+ const attenuation=haze(o,stepDt);
+ if(renderer){scene.fog=new T.FogExp2(new T.Color(0x16374e).lerp(new T.Color(0x9cb7c4),Math.min(1,attenuation*2)),.0019+.045*attenuation);
  rain(f,stepDt);renderer.render(scene,camera);scene.fog=null;rainMesh.visible=false;}
  else cpuDraw(f,o,Math.min(.12,stepDt*2),under);
  flightCities();
@@ -366,7 +402,7 @@ function volumeAt(f){
   const mat=new T.MeshLambertMaterial({transparent:true,opacity:.52,depthWrite:false});
   mat.onBeforeCompile=s=>{
    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-    diffuseColor.a*=smoothstep(0.0,0.62,abs(dot(normalize(normal),normalize(vViewPosition))));
+    diffuseColor.a*=smoothstep(0.0,0.62,abs(normal.z));
     #include <opaque_fragment>`);
   };
   volume=new T.InstancedMesh(new T.SphereGeometry(1,10,7),mat,f.h.length*2);
@@ -420,7 +456,12 @@ buildClouds=function(){
 if(ready&&renderer&&frames.length)buildClouds();
 
 update=function(){
- oldUpdate();startButton.disabled=!ready;startButton.title=renderer?'Exploración 3D con WebGL':'Exploración 3D ligera (sin WebGL)';
+ oldUpdate();
+ if(ready&&state.path&&frames[idx]){
+  const track=historyOf(idx,frames[idx].cores[core]);
+  if(track.length>1)id('proj').textContent+=' · Trazo turquesa discontinuo: recorrido estimado en los últimos '+(track.length-1)*10+' min.';
+ }
+ startButton.disabled=!ready;startButton.title=renderer?'Exploración 3D con WebGL':'Exploración 3D ligera (sin WebGL)';
  if(flight.active){id('caption').textContent=(renderer?'Exploración virtual':'Exploración virtual · 3D ligero (sin WebGL)')+' · '+(frames[idx]?.missing?'GLM parcial':'GOES-19')+' · Fecha del barrido visible. No usar como aviso de seguridad.';if(frames.length)hud(frames[idx],safeInfo(frames[idx],flight.x,flight.y))}
 };
 id('gl').addEventListener('webglcontextlost',()=>{if(flight.active){state.cloud=true;const b=document.querySelector('[data-layer=cloud]');b.disabled=false;b.setAttribute('aria-pressed','true')}startButton.disabled=!ready;startButton.title='Exploración 3D ligera (sin WebGL)';update()});
