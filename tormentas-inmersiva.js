@@ -96,7 +96,8 @@ function jump(p,coreMode){
 }
 function nearestCore(){const c=frames[idx]?.cores||[];if(!c.length)return null;return c.reduce((best,p)=>km(p,[flight.x,flight.y])<km(best,[flight.x,flight.y])?p:best,c[0]);}
 function enter(){
- if(!ready||!renderer||flight.active||!frames.length)return;
+ if(!ready||flight.active||!frames.length)return;
+ flight.savedCloud=state.cloud;if(!renderer){state.cloud=true;const b=document.querySelector('[data-layer=cloud]');b.disabled=false;b.setAttribute('aria-pressed','true')}
  stop();if(spin){clearInterval(spin);spin=0;id('spin').setAttribute('aria-pressed','false')}
  flight.oldFocus=focus.clone();flight.oldAngle=angle;flight.oldAz=az;flight.oldZoom=zoom;
  flight.active=true;document.body.classList.add('flight-on');startButton.setAttribute('aria-pressed','true');startButton.textContent='Salir de exploración';
@@ -106,7 +107,8 @@ function enter(){
 function leave(){
  if(!flight.active)return;
  flight.active=false;cancelAnimationFrame(flight.raf);flight.raf=0;keys.clear();touch.clear();drag.clear();document.querySelectorAll('#flightControls .held').forEach(b=>b.classList.remove('held'));
- document.body.classList.remove('flight-on');startButton.textContent='Explorar interior 3D';startButton.setAttribute('aria-pressed','false');startButton.disabled=!renderer;
+ document.body.classList.remove('flight-on');startButton.textContent='Explorar interior 3D';startButton.setAttribute('aria-pressed','false');startButton.disabled=!ready;
+ if(!renderer){state.cloud=!!flight.savedCloud;const b=document.querySelector('[data-layer=cloud]');b.disabled=true;b.setAttribute('aria-pressed',String(state.cloud))}
  if(flight.oldFocus){focus.copy(flight.oldFocus);angle=flight.oldAngle;az=flight.oldAz;zoom=flight.oldZoom}
  if(rainMesh)rainMesh.visible=false;scene.fog=null;
  canvas.removeAttribute('tabindex');canvas.removeAttribute('aria-label');update();startButton.focus({preventScroll:true});
@@ -142,13 +144,13 @@ function motion(p,dt){
 }
 // Rain streaks are a deliberately stylised rendering, keyed to RRQPE below each particle.
 // A missing or zero estimate never spawns synthetic precipitation.
-let rainMesh=null,rainPos=null,particles=[],rainClock=0;
+let rainMesh=null,rainPos=null,particles=[],rainClock=0,terrainRaster=null,paintedFrame=null,softLast=0;
 const particleCount=reduced?240:650;
 function initRain(){
+ if(!particles.length){let seed=7351;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);particles=Array.from({length:particleCount},()=>[rnd()*22-11,rnd()*22-11,rnd()*24,rnd()])}
  rainPos=new Float32Array(particleCount*6);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(rainPos,3).setUsage(T.DynamicDrawUsage));
  rainMesh=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xa5e9ff,transparent:true,opacity:.47,depthWrite:false}));rainMesh.frustumCulled=false;rainMesh.visible=false;scene.add(rainMesh);
- let seed=7351;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- particles=Array.from({length:particleCount},()=>[rnd()*22-11,rnd()*22-11,rnd()*24,rnd()]);
+
 }
 function rain(f,dt){
  if(!rainMesh)initRain();
@@ -170,6 +172,67 @@ function rain(f,dt){
  rainMesh.geometry.setDrawRange(0,shown*2);rainMesh.geometry.attributes.position.needsUpdate=true;
 }
 let lastHud=0;
+// CPU fallback: actual perspective projection of a coarsened local terrain and
+// cloud-top mesh, plus illustrative rain. No WebGL context is required.
+function cpuProject(v){
+ const point=v.clone().applyMatrix4(camera.matrixWorldInverse),depth=-point.z;
+ if(depth<.20)return null;
+ point.applyMatrix4(camera.projectionMatrix);
+ if(!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
+ return [(point.x+1)*W/2,(1-point.y)*H/2,depth];
+}
+function cpuPoly(points,fill){
+ if(points.some(p=>!p))return null;
+ if(points.every(p=>p[0]<0)||points.every(p=>p[0]>W)||points.every(p=>p[1]<0)||points.every(p=>p[1]>H))return null;
+ return {points,fill,depth:points.reduce((v,p)=>v+p[2],0)/points.length};
+}
+function cpuDraw(f,o,dt,under){
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,under?'#9db6c4':'#092b45');sky.addColorStop(.56,under?'#bbcbd4':'#456d83');sky.addColorStop(1,under?'#829da8':'#6e9dad');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ if(!terrainRaster||paintedFrame!==f||terrainRasterRain!==state.rain||terrainRasterRivers!==state.rivers){
+  try{terrainRaster=ink.getImageData(0,0,map.width,map.height).data}catch{terrainRaster=null}
+  paintedFrame=f;terrainRasterRain=state.rain;terrainRasterRivers=state.rivers;
+ }
+ const faces=[],g=5,startX=Math.max(0,Math.floor((flight.x-95)/g)*g),endX=Math.min(320,Math.ceil((flight.x+95)/g)*g),startY=Math.max(0,Math.floor((flight.y-95)/g)*g),endY=Math.min(340,Math.ceil((flight.y+95)/g)*g);
+ const color=(x,y,depth)=>{
+  const i=(Math.round(y*2)*641+Math.round(x*2))*4;
+  const a=terrainRaster?Array.from(terrainRaster.subarray(i,i+3)):[72,108,84],fog=Math.min(.72,depth/420);
+  return 'rgb('+a.map((v,j)=>Math.round(v*(1-fog)+[100,145,161][j]*fog)).join(',')+')';
+ };
+ const topo=(x,y)=>cpuProject(pos(x,y,ground(x,y)));
+ const topPoint=(x,y)=>{const t=safeInfo(f,x,y);return t?.h==null||t.c==null||t.c>-20||t.h*6<=ground(x,y)?null:cpuProject(pos(x,y,t.h*6))};
+ for(let y=startY;y<endY;y+=g)for(let x=startX;x<endX;x+=g){
+  const X=Math.min(320,x+g),Y=Math.min(340,y+g),cx=(x+X)/2,cy=(y+Y)/2;
+  let p=[topo(x,y),topo(X,y),topo(X,Y),topo(x,Y)],face=cpuPoly(p,'');
+  if(face){face.fill=color(cx,cy,face.depth);faces.push(face)}
+  if(state.cloud){const t=safeInfo(f,cx,cy);if(t?.h!=null&&t.c!=null&&t.c<=-20){
+   const c=palette[Math.min(7,Math.max(0,Math.round((-t.c-20)/10)))];
+   const p=[topPoint(x,y),topPoint(X,y),topPoint(X,Y),topPoint(x,Y)],face=cpuPoly(p,'#'+c.getHexString());
+   if(face){face.cloud=true;faces.push(face)}
+  }}
+ }
+ faces.sort((a,b)=>b.depth-a.depth);
+ for(const face of faces){
+  ctx.globalAlpha=face.cloud?.80:1;ctx.fillStyle=face.fill;ctx.strokeStyle=face.fill;ctx.lineWidth=.8;
+  ctx.beginPath();ctx.moveTo(face.points[0][0],face.points[0][1]);for(const p of face.points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill();ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ if(under){ctx.fillStyle='rgba(178,201,211,.18)';ctx.fillRect(0,0,W,H)}
+ if(!state.rain)return;
+ if(!particles.length)initRain();
+ if(!reduced)rainClock+=dt*17;
+ ctx.strokeStyle='rgba(182,232,252,.66)';ctx.lineWidth=1.25;ctx.beginPath();
+ for(const p of particles){
+  const x=flight.x+p[0]/2.21,y=flight.y+p[1]/2.22,t=safeInfo(f,x,y);
+  if(!t||!(t.rate>=.5)||p[3]>Math.min(1,.08+t.rate/35)||t.h==null)continue;
+  const yy=flight.alt*6+((p[2]-rainClock)%24+24)%24-12;
+  if(yy<ground(x,y)||yy>t.h*6)continue;
+  const a=cpuProject(pos(x,y,yy)),b=cpuProject(pos(x,y,yy+Math.min(1.4,.35+t.rate/26)));
+  if(a&&b){ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}
+ }
+ ctx.stroke();
+}
+let terrainRasterRain=null,terrainRasterRivers=null;
 function hud(f,o){
  id('flightAlt').textContent=fmt(flight.alt);
  id('flightRate').textContent=fmt(o?.rate);
@@ -195,20 +258,20 @@ function hud(f,o){
 let stepDt=0;
 draw=function(){
  if(!flight.active)return oldDraw();
- dirty=false;if(!renderer||!frames.length){leave();return}
- if(!clouds||!curtain){return}
+ dirty=false;if(!frames.length){leave();return}
+ if(!renderer&&performance.now()-softLast<45)return;softLast=performance.now();
  const f=frames[idx],o=safeInfo(f,flight.x,flight.y);
  camera.aspect=W/Math.max(1,H);camera.updateProjectionMatrix();
  camera.position.copy(pos(flight.x,flight.y,flight.alt*6));
  const v=new V(Math.sin(flight.yaw)*Math.cos(flight.pitch),Math.sin(flight.pitch),-Math.cos(flight.yaw)*Math.cos(flight.pitch));
  camera.lookAt(camera.position.clone().add(v));camera.updateMatrixWorld();
  ctx.clearRect(0,0,W,H);hit=[];
- clouds.visible=state.cloud;clouds.material.opacity=.78;curtain.visible=false;
+ if(renderer&&clouds&&curtain){clouds.visible=state.cloud;clouds.material.opacity=.78;curtain.visible=false}
  // Fog is a visual cue only: no retrieved cloud-base or droplet profile exists.
  const under=state.cloud&&o?.h!=null&&o.c!=null&&o.c<=-20&&flight.alt<o.h&&flight.alt>ground(flight.x,flight.y)/6+.25&&o.rate!==null&&o.rate>=.5;
- scene.fog=under?new T.FogExp2(0x9cb7c4,.021+Math.min(o.rate,40)*.00065):new T.FogExp2(0x16374e,.0019);
- rain(f,stepDt);renderer.render(scene,camera);
- scene.fog=null;rainMesh.visible=false;
+ if(renderer){scene.fog=under?new T.FogExp2(0x9cb7c4,.021+Math.min(o.rate,40)*.00065):new T.FogExp2(0x16374e,.0019);
+ rain(f,stepDt);renderer.render(scene,camera);scene.fog=null;rainMesh.visible=false;}
+ else cpuDraw(f,o,Math.min(.12,stepDt*2),under);
  if(performance.now()-lastHud>150){hud(f,o);lastHud=performance.now()}
 };
 function tick(t){
@@ -218,8 +281,8 @@ function tick(t){
  flight.raf=requestAnimationFrame(tick);
 }
 update=function(){
- oldUpdate();startButton.disabled=!ready||!renderer;
- if(flight.active){id('caption').textContent='Exploración virtual · '+(frames[idx]?.missing?'GLM parcial':'GOES-19')+' · Fecha del barrido visible. No usar como aviso de seguridad.';if(frames.length)hud(frames[idx],safeInfo(frames[idx],flight.x,flight.y))}
+ oldUpdate();startButton.disabled=!ready;startButton.title=renderer?'Exploración 3D con WebGL':'Exploración 3D ligera (sin WebGL)';
+ if(flight.active){id('caption').textContent=(renderer?'Exploración virtual':'Exploración virtual · 3D ligero (sin WebGL)')+' · '+(frames[idx]?.missing?'GLM parcial':'GOES-19')+' · Fecha del barrido visible. No usar como aviso de seguridad.';if(frames.length)hud(frames[idx],safeInfo(frames[idx],flight.x,flight.y))}
 };
-id('gl').addEventListener('webglcontextlost',()=>{leave();startButton.disabled=true;startButton.title='Exploración 3D no disponible en este dispositivo'});
+id('gl').addEventListener('webglcontextlost',()=>{if(flight.active){state.cloud=true;const b=document.querySelector('[data-layer=cloud]');b.disabled=false;b.setAttribute('aria-pressed','true')}startButton.disabled=!ready;startButton.title='Exploración 3D ligera (sin WebGL)';update()});
 })();

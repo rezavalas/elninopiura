@@ -51,7 +51,7 @@
         return response.text();
       }
       const marker='<script src="three-r160.min.js"></script>';
-      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2',source)).catch(()=>null)]).then(([html,lib,flight])=>{
+      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2.0.1',source)).catch(()=>null)]).then(([html,lib,flight])=>{
         if(!html.includes(marker)||!lib.startsWith('/*The MIT License')||!lib.includes('THREE'))throw Error('Recursos incompletos');
         if(!d.open) return;
         frame.srcdoc=html.replace(marker,()=>'<script>'+lib+'</script>')
