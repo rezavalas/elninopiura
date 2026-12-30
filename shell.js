@@ -1103,3 +1103,28 @@
  }
  refresh();setInterval(refresh,300000);
 });
+
+;window.addEventListener('load',function pronosticoRios(){
+ const s=document.getElementById('ho-station');
+ if(!s)return;
+ async function consultar(){
+ const rows=window.dash?.data('hidro_operativo')?.data;
+ if(!Array.isArray(rows))return;
+ for(const base of ['./','https://raw.githubusercontent.com/rezavalas/elninopiura/pron-rios/']){
+ try{
+ const res=await fetch(base+'pron_rios.json?t='+Math.floor(Date.now()/900000),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+ if(!res.ok)continue;
+ const data=await res.json();let changed=false;
+ for(const r of rows){
+ const f=data[r.lat+','+r.lon];if(!f)continue;
+ const age=Date.now()-Date.parse(f.consulta_modelo+'-05:00');
+ if(!(age>=0&&age<86400000)||r.consulta_modelo>=f.consulta_modelo)continue;
+ if(f.pron.length!==10||!f.pron.every(([t,m,l,h],i)=>[m,l,h].every(Number.isFinite)&&l>=0&&l<=m&&m<=h&&Date.parse(t)===Date.parse(f.pron[0][0])+i*86400000))continue;
+ r.pron=f.pron;r.consulta_modelo=f.consulta_modelo;changed=true;
+ }
+ if(changed&&s.value)s.dispatchEvent(new Event('change'));
+ }catch{}
+ }
+ }
+ consultar();setInterval(consultar,900000);
+});
