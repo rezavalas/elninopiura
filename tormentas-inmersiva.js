@@ -66,16 +66,16 @@ const startButton=document.createElement('button');
 startButton.id='flightStart'; startButton.type='button'; startButton.textContent='Explorar interior 3D'; startButton.disabled=true; startButton.setAttribute('aria-pressed','false');
 id('bar').append(startButton);
 const top=document.createElement('div');top.id='flightTop';
-top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V3.8</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
+top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V3.9</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
 id('viz').append(top);
 const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
 const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
 const panel=document.createElement('div');panel.id='flightPanel';
-panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. La altura está exagerada en el modelo. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
+panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. Escala vertical según el modo elegido. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
 id('viz').after(panel);
-const guide=document.createElement('p');guide.textContent='Volumen ilustrativo bajo los topes satelitales. Cortinas, penumbra y niebla simuladas según lluvia estimada y topes. La transición visual no interpola las mediciones. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V3.8: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
-document.querySelector('header h1').textContent='Tormentas 3D V3.8';
-document.title='Tormentas 3D V3.8 · Norte del Perú';
+const guide=document.createElement('p');guide.textContent='Científico ×1 conserva la proporción vertical del relieve y los topes estimados. Visual ×3 y ×6 amplían las alturas. La barra aproxima distancias horizontales en la proyección regional, en 3D solo en dirección horizontal de la pantalla. Norte restablece el encuadre. El volumen bajo los topes es ilustrativo. Cortinas, penumbra y niebla simuladas según lluvia estimada y topes. La transición visual no interpola las mediciones. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V3.9: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
+document.querySelector('header h1').textContent='Tormentas 3D V3.9';
+document.title='Tormentas 3D V3.9 · Norte del Perú';
 
 const camera=new T.PerspectiveCamera(67,1,.10,2200);
 const flight={active:false,x:160,y:170,alt:3,yaw:0,pitch:-.13,last:0,raf:0,oldFocus:null,oldAngle:0,oldAz:0,oldZoom:0};
@@ -146,7 +146,7 @@ controls.querySelectorAll('[data-move]').forEach(b=>{
  b.addEventListener('click',e=>{if(e.detail===0&&flight.active){motion(new Set([b.dataset.move]),.20);render()}});
 });
 canvas.onpointerdown=e=>{if(!flight.active)return oldPointer.down(e);canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);e.preventDefault()};
-canvas.onpointermove=e=>{if(!flight.active)return oldPointer.move(e);let a=drag.get(e.pointerId);if(!a)return;flight.yaw+=(e.clientX-a[0])*.006;flight.pitch-=(e.clientY-a[1])*.005;drag.set(e.pointerId,[e.clientX,e.clientY]);bound();render()};
+canvas.onpointermove=e=>{if(!flight.active){oldPointer.move(e);if(flat39){az=0;angle=Math.PI/2-1e-7;id("flat").textContent="3D"}return}let a=drag.get(e.pointerId);if(!a)return;flight.yaw+=(e.clientX-a[0])*.006;flight.pitch-=(e.clientY-a[1])*.005;drag.set(e.pointerId,[e.clientX,e.clientY]);bound();render()};
 canvas.onpointerup=e=>{if(!flight.active)return oldPointer.up(e);drag.delete(e.pointerId)};
 canvas.onpointercancel=e=>{if(!flight.active)return oldPointer.cancel(e);drag.delete(e.pointerId)};
 canvas.onwheel=e=>{if(!flight.active)return oldPointer.wheel(e);e.preventDefault();flight.alt-=e.deltaY*.003;bound();render()};
@@ -190,7 +190,7 @@ let lastHud=0;
 // CPU fallback: actual perspective projection of a coarsened local terrain and
 // cloud-top mesh, plus illustrative rain. No WebGL context is required.
 function cpuProject(v){
- const point=v.clone().applyMatrix4(camera.matrixWorldInverse),depth=-point.z;
+ const point=v.clone().multiply(scene.scale).applyMatrix4(camera.matrixWorldInverse),depth=-point.z;
  if(depth<.20)return null;
  point.applyMatrix4(camera.projectionMatrix);
  if(!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
@@ -360,8 +360,66 @@ function haze(o,dt){
  return veil;
 }
 
+let vertical39=6,flat39=false,auto39=true,area39=+reg.value||0;
+const ratio39=()=>vertical39/6;
+const group39=document.createElement('div');
+group39.id='cart39';
+group39.innerHTML='<button type="button" id="north39">↑ Norte</button><button type="button" id="real39">Científico ×1</button><button type="button" id="mid39">Visual ×3</button><button type="button" id="high39">Visual ×6</button><span id="scale39"><span id="km39"></span><i id="rule39"></i></span>';
+id('bar').append(group39);
+style.textContent+='#cart39{display:flex;align-items:center;flex-wrap:wrap;gap:5px;flex:1 0 100%;max-width:100%;padding-top:3px}#cart39 button{font-size:12px;padding:6px 8px}#cart39 button[aria-pressed=true]{background:#155a60;color:#cffff4;border-color:#5eead4}#scale39{margin-left:auto;color:#bcf5ec;font:11px system-ui;text-align:center}#rule39{display:block;margin:1px auto;height:5px;border:solid #74ead5;border-width:0 1px 2px}.flight-on #north39,.flight-on #scale39{display:none}@media(max-width:540px){#cart39 button{font-size:11px;padding:6px 4px}#scale39{margin:auto}}';
+function axis39(n){
+ vertical39=n;
+ for(const [k,v] of [['real39',1],['mid39',3],['high39',6]])id(k).setAttribute('aria-pressed',String(v===n));
+ render();
+}
+for(const [k,v] of [['real39',1],['mid39',3],['high39',6]])id(k).onclick=()=>axis39(v);
+function stop39(){if(spin){clearInterval(spin);spin=0}id('spin').setAttribute('aria-pressed','false')}
+function fit39(){
+ if(!W||!H||!auto39)return;
+ let dx=320,dy=340,x=160,y=170;
+ if(area39){
+  const pts=rows.filter(r=>r[3]===regions[area39]).map(ll);
+  if(pts.length){
+   const box=k=>{const a=pts.map(p=>p[k]),l=Math.min(...a),h=Math.max(...a);return [(l+h)/2,Math.max(42,h-l+30)]};
+   [x,dx]=box(0);[y,dy]=box(1);
+  }
+ }
+ const a=Math.abs(Math.cos(az)),b=Math.abs(Math.sin(az)),rise=20*vertical39;
+ const width=dx*2.21*a+dy*2.22*b,height=(dx*2.21*b+dy*2.22*a)*Math.sin(angle)+rise*Math.cos(angle);
+ zoom=.91*Math.min(W/width,H/height)/Math.min(W/822,H/780);
+ focus=pos(x,y,rise*.5);
+}
+function orient39(){
+ stop39();az=0;angle=flat39?Math.PI/2-1e-7:.78;
+ auto39=true;area39=+reg.value||0;fit39();update();
+}
+focusMap=function(full=false){if(full)reg.value=0;orient39()};
+id('north39').onclick=orient39;
+id('flat').onclick=()=>{flat39=!flat39;orient39()};
+const choose39=choose,project39=project;
+choose=function(r,centre=true){if(centre){auto39=false;area39=-1}choose39(r,centre);if(centre)focus.y=26*ratio39()};
+magnify=function(k){auto39=false;zoom=limit(zoom*k,.28,12);render()};
+project=function(x,y,h=0){return project39(x,y,h*ratio39())};
+function map39(){
+ flat39=!renderer||angle>1.56;
+ if(flat39){az=0;angle=Math.PI/2-1e-7;stop39()}
+ id('spin').disabled=flat39;
+ fit39();
+ if(!auto39)focus.y=(area39===-1?26:60)*ratio39();
+}
+function ruler39(){
+ if(!(scale>0))return;
+ const distance=[1,2,5,10,20,25,50,100,200,500].filter(d=>d*scale<Math.min(128,W*.32)).pop()||1;
+ const label='≈ '+distance+' km · '+(flat39?'2D':'horizontal');
+ if(id('km39').textContent!==label)id('km39').textContent=label;
+ id('rule39').style.width=distance*scale+'px';
+}
+az=0;axis39(6);
+
 let stepDt=0;
 draw=function(){
+ scene.scale.y=ratio39();
+ if(!flight.active)map39();
  const blend38=Math.min(1,Math.max(0,(performance.now()-start38)/330));
  if(sheets38){
   sheets38.visible=state.rain&&(flight.active||(state.cloud&&angle<1.5));
@@ -377,13 +435,13 @@ draw=function(){
   if(terrain.material.vertexColors!==show){terrain.material.vertexColors=show;terrain.material.needsUpdate=true}
  }
  if(glow)glow.visible=state.cloud&&state.fl&&(flight.active||angle<1.5);
- if(!flight.active){if(volume)volume.visible=!state.path&&angle<1.5;oldDraw();if(state.path&&ready&&frames.length)trace();return}
+ if(!flight.active){if(volume)volume.visible=!state.path&&angle<1.5;oldDraw();ruler39();if(state.path&&ready&&frames.length)trace();return}
  if(volume)volume.visible=true;
  dirty=false;if(!frames.length){leave();return}
  if(!renderer&&performance.now()-softLast<45)return;softLast=performance.now();
  const f=frames[idx],o=safeInfo(f,flight.x,flight.y);
  camera.aspect=W/Math.max(1,H);camera.updateProjectionMatrix();
- camera.position.copy(pos(flight.x,flight.y,flight.alt*6));
+ camera.position.copy(pos(flight.x,flight.y,flight.alt*vertical39));
  const v=new V(Math.sin(flight.yaw)*Math.cos(flight.pitch),Math.sin(flight.pitch),-Math.cos(flight.yaw)*Math.cos(flight.pitch));
  camera.lookAt(camera.position.clone().add(v));camera.updateMatrixWorld();
  ctx.clearRect(0,0,W,H);hit=[];
@@ -609,7 +667,7 @@ function volumeAt(f){
    sample3=position.xy;
    cloudSeed=instanceMatrix[3].xz*.137;
    fade3=smoothstep(.5,rx*1.2,-mvPosition.z);
-   mvPosition.xy+=position.xy*vec2(rx*1.94,mix(ry,rx,tilt));
+   mvPosition.xy+=position.xy*vec2(rx*1.94,mix(ry*length(modelMatrix[1].xyz),rx,tilt));
    gl_Position=projectionMatrix*mvPosition;`);
    shader.fragmentShader=vary+`uniform float detail3; uniform float quality37;
  float hash3(vec2 p){
