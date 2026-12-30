@@ -66,16 +66,16 @@ const startButton=document.createElement('button');
 startButton.id='flightStart'; startButton.type='button'; startButton.textContent='Explorar interior 3D'; startButton.disabled=true; startButton.setAttribute('aria-pressed','false');
 id('bar').append(startButton);
 const top=document.createElement('div');top.id='flightTop';
-top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V4.0</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
+top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V4.1</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
 id('viz').append(top);
 const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
 const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
 const panel=document.createElement('div');panel.id='flightPanel';
 panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. Escala vertical según el modo elegido. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
 id('viz').after(panel);
-const guide=document.createElement('p');guide.textContent='Científico ×1 conserva la proporción vertical del relieve y los topes estimados. Visual ×3 y ×6 amplían las alturas. La barra aproxima distancias horizontales en la proyección regional, en 3D solo en dirección horizontal de la pantalla. Norte restablece el encuadre. El volumen bajo los topes es ilustrativo. Cortinas, penumbra y niebla simuladas según lluvia estimada y topes. La transición visual no interpola las mediciones. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V4.0: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
-document.querySelector('header h1').textContent='Tormentas 3D V4.0';
-document.title='Tormentas 3D V4.0 · Norte del Perú';
+const guide=document.createElement('p');guide.textContent='Científico ×1 conserva la proporción vertical del relieve y los topes estimados. Visual ×3 y ×6 amplían las alturas. La barra aproxima distancias horizontales en la proyección regional, en 3D solo en dirección horizontal de la pantalla. Norte restablece el encuadre. El volumen bajo los topes es ilustrativo. Cortinas, penumbra y niebla simuladas según lluvia estimada y topes. La transición visual no interpola las mediciones. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V4.1: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
+document.querySelector('header h1').textContent='Tormentas 3D V4.1';
+document.title='Tormentas 3D V4.1 · Norte del Perú';
 
 let urban40,center40,cache40,token40=0;
 const city40=document.createElement('button'),options40=document.createElement('div');
@@ -97,6 +97,30 @@ function elevation40(x,y){
  const l=Math.floor(x/step)*step,t=Math.floor(y/step)*step,a=(x-l)/step,b=(y-t)/step;
  return a+b<=1?h(l,t)*(1-a-b)+h(l+step,t)*a+h(l,t+step)*b:h(l+step,t+step)*(a+b-1)+h(l+step,t)*(1-b)+h(l,t+step)*(1-a)
 }
+// © OpenStreetMap contributors, ODbL, way 201126267. Static footprint only.
+function river41(){
+ const ring=[[-80.6317229, -5.215021], [-80.6287409, -5.2088052], [-80.6252609, -5.2023223], [-80.6251984, -5.2018205], [-80.6250422, -5.2011364], [-80.6249544, -5.2008745], [-80.6246063, -5.2003805], [-80.6243206, -5.1997608], [-80.6241347, -5.199087], [-80.6238964, -5.197922], [-80.6236688, -5.1967532], [-80.62347, -5.1956647], [-80.6233469, -5.1945073], [-80.6234108, -5.1940705], [-80.6235574, -5.1929845], [-80.6236503, -5.1917499], [-80.6238838, -5.1894057], [-80.6240266, -5.1871828], [-80.6240915, -5.1861952], [-80.6242263, -5.1853005], [-80.6242855, -5.1849319], [-80.6245542, -5.1840161], [-80.6248043, -5.1832508], [-80.6248273, -5.183014], [-80.6248378, -5.1825891], [-80.6247197, -5.1822505], [-80.6237262, -5.1807592], [-80.6229413, -5.1795197], [-80.6226536, -5.1787974], [-80.622486, -5.1782146], [-80.622372, -5.1775889], [-80.6236089, -5.1773086], [-80.6236476, -5.1779809], [-80.6238421, -5.178568], [-80.6242064, -5.1792759], [-80.6251462, -5.1806724], [-80.625764, -5.1816111], [-80.6259039, -5.1820961], [-80.6259385, -5.182597], [-80.6258721, -5.1830143], [-80.6257411, -5.1833914], [-80.6253031, -5.1843802], [-80.6251505, -5.1848248], [-80.62483, -5.1857587], [-80.6247581, -5.1863788], [-80.6247618, -5.187539], [-80.6246952, -5.189151], [-80.62461, -5.1900387], [-80.624501, -5.1908571], [-80.6243669, -5.1921494], [-80.624249, -5.1934288], [-80.6242401, -5.193995], [-80.6242848, -5.1949273], [-80.6243897, -5.1956543], [-80.6245702, -5.1965961], [-80.6248063, -5.1977132], [-80.6249323, -5.1984436], [-80.6250495, -5.1989161], [-80.625312, -5.1995235], [-80.6262691, -5.2012158], [-80.6283244, -5.204763], [-80.6282511, -5.2050182], [-80.6283404, -5.2055621], [-80.6299397, -5.2088721], [-80.6336104, -5.2146211], [-80.6317229, -5.215021]].map(([lon,lat])=>{const [x,y]=xy(lon,lat);return new T.Vector2(x,y)});
+ const faces=T.ShapeUtils.triangulateShape(ring,[]),verts=[];
+ function emit(a,b,c){
+  if(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))>.035){
+   const ab=a.clone().lerp(b,.5),bc=b.clone().lerp(c,.5),ca=c.clone().lerp(a,.5);
+   emit(a,ab,ca);emit(ab,b,bc);emit(ca,bc,c);emit(ab,bc,ca);return
+  }
+  for(const p of [a,b,c])verts.push(...pos(p.x,p.y,elevation40(p.x,p.y)+.0018).toArray());
+ }
+ for(const [a,b,c] of faces)emit(ring[a],ring[b],ring[c]);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+ const water=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x238aca,side:T.DoubleSide}));
+ water.name='Río Piura';water.visible=state.rivers;return water;
+}
+const riverBtn41=document.createElement('button');
+riverBtn41.id='river41';riverBtn41.type='button';riverBtn41.textContent='Ver río Piura';
+riverBtn41.onclick=async()=>{
+ if(!state.rivers)toggle('rivers',true);
+ await visit40('200101',-80.62388,-5.195,'Río Piura');
+};
+options40.append(riverBtn41);
+
 async function visit40(code,lon,lat,name){
  if(!ready||!renderer){note40.textContent='Se requiere WebGL y un barrido cargado';return}
  const seq=++token40;
@@ -130,10 +154,11 @@ async function visit40(code,lon,lat,name){
  if(!count||!xyz.every(Number.isFinite))throw Error('geometry');
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
  if(!flight.active)enter();stop();choose(rows.find(r=>r[0]===code),false);
- if(urban40){scene.remove(urban40);urban40.geometry.dispose();urban40.material.dispose()}
- urban40=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));urban40.name='Urbano';scene.add(urban40);
- lastHud=-Infinity;center40=p;axis39(1);flight.x=p[0];flight.y=p[1]+.15;flight.alt=ground(flight.x,flight.y)/6+.34;flight.pitch=-.67;flight.yaw=0;bound();
- note40.textContent=name+' · '+count+' edificios · Cobertura parcial · Alturas estimadas';render()
+ if(urban40){for(const o of urban40.children){o.geometry.dispose();o.material.dispose()}scene.remove(urban40);urban40.geometry.dispose();urban40.material.dispose()}
+ urban40=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));urban40.name='Urbano';if(code!=='200115')urban40.add(river41());scene.add(urban40);
+ lastHud=-Infinity;center40=p;axis39(1);flight.x=p[0];flight.y=p[1]+.15;flight.alt=ground(flight.x,flight.y)/6+.34;flight.pitch=-.67;flight.yaw=code==='200104'?-1.1:code==='200101'?.92:0;
+ if(name==='Río Piura'){flight.yaw=.12;flight.pitch=-.53}bound();
+ note40.textContent=name+(code==='200115'?'':' · Río Piura cartográfico, sin nivel en vivo')+' · '+count+' edificios · Cobertura parcial · Alturas estimadas';render()
  }catch(err){note40.textContent='Sector no disponible';console.warn(err)}
 }
 for(const args of [['200101',-80.628,-5.195,'Piura'],['200104',-80.616,-5.195,'Castilla'],['200115',-80.668,-5.183,'Veintiséis de Octubre']]){
@@ -485,7 +510,7 @@ az=0;axis39(6);
 
 let stepDt=0;
 draw=function(){
- scene.scale.y=ratio39();
+ scene.scale.y=ratio39();if(urban40?.children.length)urban40.children[0].visible=state.rivers;
  if(urban40?.visible&&km([flight.x,flight.y],center40)>2.2)hide40();
  if(!flight.active)map39();
  const blend38=Math.min(1,Math.max(0,(performance.now()-start38)/330));
