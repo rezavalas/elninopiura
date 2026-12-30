@@ -9,7 +9,7 @@
     open.id = 'stormDemo';
     open.setAttribute('aria-haspopup','dialog');
     open.style.cssText = 'box-sizing:border-box;display:flex;align-items:center;text-align:left;gap:12px;margin:0 auto 14px;padding:13px 16px;background:linear-gradient(106deg,#092845,#075762);color:white;border:1px solid #267e8d;border-radius:15px;font:600 16px/1.4 system-ui;width:100%;cursor:pointer';
-    open.innerHTML = '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#72f1d4" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 12 18 4l16 8-16 8zM2 18l16 8 16-8M2 24l16 8 16-8"/></svg><span>Tormentas 3D V4.0 <small style="color:#a0f5e9;font-size:12px">· Experimental</small><small style="display:block;color:#d5eeff;font:400 12px/1.6 system-ui">GOES-19 · Rayos, trayectorias y exploración inmersiva</small></span><span aria-hidden="true" style="margin-left:auto;font-size:25px">›</span>';
+    open.innerHTML = '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#72f1d4" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 12 18 4l16 8-16 8zM2 18l16 8 16-8M2 24l16 8 16-8"/></svg><span>Tormentas 3D V4.1 <small style="color:#a0f5e9;font-size:12px">· Experimental</small><small style="display:block;color:#d5eeff;font:400 12px/1.6 system-ui">GOES-19 · Rayos, trayectorias y exploración inmersiva</small></span><span aria-hidden="true" style="margin-left:auto;font-size:25px">›</span>';
     box.prepend(open);
     open.onclick = () => {
       if(document.getElementById('stormView')) return;
@@ -21,7 +21,7 @@
       const d = document.createElement('dialog');
       if (!d.showModal) { window.open(url.href,'_blank','noopener,noreferrer'); return; }
       d.id='stormView';
-      d.setAttribute('aria-label','Tormentas 3D V4.0 · Serie experimental');
+      d.setAttribute('aria-label','Tormentas 3D V4.1 · Serie experimental');
       d.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;background:#061523;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:0;overflow:hidden;overscroll-behavior:contain';
       const back=document.createElement('button');
       back.type='button';
@@ -61,7 +61,7 @@
         return response.text();
       }
       const marker='<script src="three-r160.min.js"></script>';
-      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=4.0.0',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
+      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=4.1.0',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
         html=terrainDetail(html,dem).replace('con relieve y altura exagerados 6 veces','con escala vertical seleccionable (×1, ×3 o ×6)');
         if(!html.includes(marker)||!lib.startsWith('/*The MIT License')||!lib.includes('THREE'))throw Error('Recursos incompletos');
         if(!d.open) return;
