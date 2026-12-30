@@ -66,16 +66,16 @@ const startButton=document.createElement('button');
 startButton.id='flightStart'; startButton.type='button'; startButton.textContent='Explorar interior 3D'; startButton.disabled=true; startButton.setAttribute('aria-pressed','false');
 id('bar').append(startButton);
 const top=document.createElement('div');top.id='flightTop';
-top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V3.6</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
+top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V3.7</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
 id('viz').append(top);
 const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
 const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
 const panel=document.createElement('div');panel.id='flightPanel';
 panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. La altura está exagerada en el modelo. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
 id('viz').after(panel);
-const guide=document.createElement('p');guide.textContent='Volumen ilustrativo bajo los topes satelitales. Cortinas ilustrativas según lluvia estimada. Resplandor GLM acumulado, sin instante ni altura de descarga. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V3.6: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
-document.querySelector('header h1').textContent='Tormentas 3D V3.6';
-document.title='Tormentas 3D V3.6 · Norte del Perú';
+const guide=document.createElement('p');guide.textContent='Volumen ilustrativo bajo los topes satelitales. Cortinas ilustrativas según lluvia estimada. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V3.7: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
+document.querySelector('header h1').textContent='Tormentas 3D V3.7';
+document.title='Tormentas 3D V3.7 · Norte del Perú';
 
 const camera=new T.PerspectiveCamera(67,1,.10,2200);
 const flight={active:false,x:160,y:170,alt:3,yaw:0,pitch:-.13,last:0,raf:0,oldFocus:null,oldAngle:0,oldAz:0,oldZoom:0};
@@ -407,7 +407,7 @@ function rainBands(f){
   const color=new T.Color(shade(t.rate)).lerp(new T.Color(0xc9efff),.55);
   const alpha=(.035+.17*Math.min(1,t.rate/25))*(t.low?.45:1);
   const p=pos(x,y,bottom),q=pos(x,y,t.h*6);
-  const strands=t.low||innerWidth<700?1:t.rate>=10?3:t.rate>=2.5?2:1;
+  const strands=t.low||light37()?1:t.rate>=10?3:t.rate>=2.5?2:1;
   for(let j=0;j<strands;j++){
    const seed=i*71.37+j*3.81,offset=.85*Math.sin(seed),z=.84*Math.cos(seed*1.21);
    const mid=.54+.14*Math.sin(seed*.51),high=.79+.21*Math.cos(seed*.63);
@@ -450,6 +450,8 @@ function lightning(f){
 }
 
 const detail={value:1};
+const light37=()=>innerWidth<760||globalThis.navigator?.deviceMemory<=4||globalThis.navigator?.hardwareConcurrency<=4;
+const quality37={value:light37()?0:1};
 const mode=document.createElement('button');
 mode.id='detail3';mode.textContent='Relieve suave';mode.type='button';mode.setAttribute('aria-pressed','true');
 mode.onclick=()=>{detail.value=1-detail.value;mode.textContent=detail.value?'Relieve suave':'Relieve básico';mode.setAttribute('aria-pressed',String(!!detail.value));render()};
@@ -481,7 +483,7 @@ let shadow35;
 function shadeGround35(f){
  if(!terrain?.geometry?.attributes?.position)return;
  const geo=terrain.geometry;
- if(!shadow35){
+ if(!shadow35||geo.attributes.color!==shadow35){
   shadow35=new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3);
   geo.setAttribute('color',shadow35);
  }
@@ -497,9 +499,10 @@ function shadeGround35(f){
     mask[j*65+k]+=w*(.21+.004*(90-f.c[i]));
    }
  }
+ const cols37=geo.parameters.widthSegments+1,rows37=geo.parameters.heightSegments+1;
  for(let i=0;i<shadow35.count;i++){
-  const x=i%161*.4,y=Math.floor(i/161)*.4,k=Math.min(63,Math.floor(x)),j=Math.min(67,Math.floor(y)),a=x-k,b=y-j,n=j*65+k;
-  const v=Math.min(.57,(1-b)*((1-a)*mask[n]+a*mask[n+1])+b*((1-a)*mask[n+65]+a*mask[n+66]));
+  const x=(i%cols37)*64/(cols37-1),y=Math.floor(i/cols37)*68/(rows37-1),k=Math.min(63,Math.floor(x)),j=Math.min(67,Math.floor(y)),a=x-k,b=y-j,n=j*65+k;
+  const v=Math.min(.53,(1-b)*((1-a)*mask[n]+a*mask[n+1])+b*((1-a)*mask[n+65]+a*mask[n+66]));
   shadow35.setXYZ(i,1-v,1-v*.92,1-v*.76);
  }
  shadow35.needsUpdate=true;
@@ -535,7 +538,7 @@ function soften(mat,body){
  float n3=.62*mist3(uv3)+.27*mist3(uv3*2.37)+.11*mist3(uv3*5.13);
  outgoingLight*=.80+.42*n3;
  outgoingLight+=vec3(.09,.12,.14)*(1.-edge3)*n3;
- diffuseColor.a*=smoothstep(.21,.68,n3+.14*edge3);
+ diffuseColor.a*=mix(.26,.65,abs(viewMatrix[1].z))*smoothstep(.21,.68,n3+.14*edge3);
  }
  #include <opaque_fragment>`);
  };
@@ -543,11 +546,12 @@ function soften(mat,body){
 
 let volume;
 function volumeAt(f){
+ quality37.value=light37()?0:1;
  if(!volume){
 
   const mat=new T.MeshBasicMaterial({transparent:true,opacity:.72,depthWrite:false});
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.detail3=detail;
+   shader.uniforms.detail3=detail;shader.uniforms.quality37=quality37;
    const vary='varying vec2 sample3; varying vec2 cloudSeed; varying float fade3;\n';
    shader.vertexShader=vary+shader.vertexShader.replace('#include <project_vertex>',`
    vec4 mvPosition=modelViewMatrix*instanceMatrix[3];
@@ -559,7 +563,7 @@ function volumeAt(f){
    fade3=smoothstep(.5,rx*1.2,-mvPosition.z);
    mvPosition.xy+=position.xy*vec2(rx*1.94,mix(ry,rx,tilt));
    gl_Position=projectionMatrix*mvPosition;`);
-   shader.fragmentShader=vary+`uniform float detail3;
+   shader.fragmentShader=vary+`uniform float detail3; uniform float quality37;
  float hash3(vec2 p){
  vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
  }
@@ -571,9 +575,23 @@ function volumeAt(f){
    `+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec2 u3=sample3*vec2(2.7,1.95)+cloudSeed;
    float f3=mist3(u3)*.64+mist3(u3*2.53)*.36;
-   if(detail3>.5) f3=f3*.80+.14*mist3(u3*5.7)+.06*mist3(u3*12.3);
+   if(detail3>.5 && quality37>.5) f3=f3*.80+.14*mist3(u3*5.7)+.06*mist3(u3*12.3);
    if(detail3>.5) f3=mix(f3,mist3(u3*.65+vec2(f3,-f3)),.18);
-   float mass3=1.-dot(sample3,sample3)+(f3-.51)*1.26;
+   float mass3=1.-dot(sample3,sample3)+(f3-.51)*1.14;
+   if(mass3<=.0) discard;
+   // Integrate density through the local ellipsoid, bounded by its silhouette.
+   float depth37=sqrt(max(0.,1.-dot(sample3,sample3)));
+   float density37=depth37*f3;
+   if(quality37>.5 && detail3>.5){
+    density37=0.;
+    for(int k37=0;k37<4;k37++){
+     float z37=(float(k37)*.5-.75)*depth37;
+     float cell37=mist3(u3*1.73+vec2(z37*1.45,z37*.86));
+     density37+=.25*depth37*smoothstep(.05,.88,f3*.62+cell37*.38-z37*z37*.14);
+    }
+   }
+   diffuseColor.a*=.64+.56*(1.-exp(-3.*density37));
+   outgoingLight*=mix(vec3(.54,.63,.74),vec3(1.08,1.05,1.),smoothstep(-.64,.66,sample3.y+.32*f3-.26*density37));
    diffuseColor.a*=fade3*smoothstep(.0,.45,1.-max(abs(sample3.x),abs(sample3.y)))*smoothstep(.02,1.06,mass3);
    float shade33=mist3(u3+vec2(-.24,.27));
    float light33=clamp(.78+.29*sample3.y+.74*(f3-shade33)+.19*f3,.4,1.24);
@@ -591,7 +609,7 @@ function volumeAt(f){
   if(!Number.isFinite(room)||f.h[i]===255||t> -20||room<2)continue;
   const col=new T.Color().fromBufferAttribute(clouds.geometry.attributes.color,i).lerp(white,.30);
   const neighbors=[i-65,i+65,i-1,i+1].filter(k=>Math.abs(k%65-i%65)<=1&&f.h[k]<255&&f.c[k]<=90&&Math.abs(f.h[k]-f.h[i])<=40).length;
-  const count=neighbors===0?1:innerWidth<700?2:t<-45?4:3;
+  const count=neighbors===0?1:light37()?2:t<-45?4:3;
   for(let j=0;j<count;j++){
    const seed=i*13.731+j*71.44,r=(neighbors?1:.68)*(j?6.3+1.25*Math.sin(seed):10.1),dy=Math.min(room*.46,4+(-t-20)*.21)*(j?.57+.18*Math.cos(seed):1);
    obj.position.copy(pos(x,y,h-dy-(j?Math.min(room-2*dy,(.33+.25*j)*Math.min(room*.58,6+(-20-t)*.34)):0)));
@@ -602,7 +620,8 @@ function volumeAt(f){
     obj.position.x=pos(x,y).x+2*Math.cos(seed);
     obj.position.z=pos(x,y).z+2*Math.sin(seed);
    }
-   obj.rotation.y=seed;obj.scale.set(r,dy,r*(.79+.19*Math.sin(seed)));obj.updateMatrix();
+   const anvil37=j===0&&neighbors>=2&&h>=60&&t<=-50?Math.min(.34,(-t-45)*.012):0;
+   obj.rotation.y=seed;obj.scale.set(r*(1+anvil37),dy,r*(.79+.19*Math.sin(seed)));obj.updateMatrix();
    volume.setMatrixAt(n,obj.matrix);volume.setColorAt(n++,col);
   }
  }
