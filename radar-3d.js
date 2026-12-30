@@ -21,7 +21,7 @@
       const d = document.createElement('dialog');
       if (!d.showModal) { window.open(url.href,'_blank','noopener,noreferrer'); return; }
       d.id='stormView';
-      d.setAttribute('aria-label','Tormentas 3D V2.0 · Serie experimental');
+      d.setAttribute('aria-label','Tormentas 3D V2.1 · Serie experimental');
       d.style.cssText='position:fixed;inset:0;box-sizing:border-box;margin:auto;background:#061523;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:0;overflow:hidden;overscroll-behavior:contain';
       const back=document.createElement('button');
       back.type='button';
@@ -45,13 +45,24 @@
       const timer=setTimeout(()=>controller.abort(),45000);
       d.addEventListener('close',()=>controller.abort(),{once:true});
       // La app descarga y guarda ambos recursos solo al abrir. El visor no accede al almacenamiento.
+      function terrainDetail(html,dem){
+ const patches=[
+ ['ht=bin(base[2])','ht=bin("'+dem+'")'],
+ ['ht[Math.round(y/2)*161+Math.round(x/2)]','ht[Math.round(y)*321+Math.round(x)]'],
+ ['320*2.21,340*2.22,160,170','320*2.21,340*2.22,320,340']
+ ];
+ if(typeof dem!=='string'||dem.length!==145948||!/^[a-z0-9+/]+$/i.test(dem)||!patches.every(([k])=>html.includes(k)))return html;
+ for(const [key,value] of patches)html=html.replace(key,()=>value);
+ return html.replace('</body>','<small style="display:block;padding:6px;color:#acd0dd">Relieve · Mapzen / AWS Terrain Tiles · malla 0,02° · altura exagerada</small></body>');
+}
       async function read(asset) {
         const response=await fetch(asset,{signal:controller.signal});
         if(!response.ok) throw Error('Recurso no disponible');
         return response.text();
       }
       const marker='<script src="three-r160.min.js"></script>';
-      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2.1.3',source)).catch(()=>null)]).then(([html,lib,flight])=>{
+      Promise.all([read(source),read(new URL('three-r160.min.js',source)),read(new URL('tormentas-inmersiva.js?v=2.1.3',source)).catch(()=>null),Promise.race([read(new URL('relieve-norte.json',source)).then(t=>JSON.parse(t).grid).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),5000))])]).then(([html,lib,flight,dem])=>{
+        html=terrainDetail(html,dem);
         if(!html.includes(marker)||!lib.startsWith('/*The MIT License')||!lib.includes('THREE'))throw Error('Recursos incompletos');
         if(!d.open) return;
         frame.srcdoc=html.replace(marker,()=>'<script>'+lib+'</script>')
