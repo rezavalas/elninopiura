@@ -1,0 +1,225 @@
+/* Tormentas 3D V2.0 · Exploración inmersiva experimental.
+   Conserva la serie y el motor cartográfico del visor. No genera avisos.
+   La navegación y la representación vertical son virtuales, no un perfil de radar. */
+(() => {
+'use strict';
+const id=x=>document.getElementById(x);
+const style=document.createElement('style');
+style.textContent=`
+#flightStart{flex:0 1 auto!important;background:#104d59;color:#abffec;border-color:#5cddc4;font-weight:700;white-space:nowrap}
+#flightStart:disabled{opacity:.55;cursor:not-allowed}
+.flight-on #viz{min-height:430px}
+.flight-on #overlay{cursor:crosshair}
+.flight-on #viz>.meta,.flight-on #viz>.tools,.flight-on #viz>.legend{display:none}
+#flightTop,#flightPanel,#flightReticle,#flightControls{display:none}
+.flight-on #flightTop{display:flex;position:absolute;top:12px;left:12px;right:12px;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+#flightTop button{pointer-events:auto;background:#0b2436ed;border-color:#4c8795;font-weight:650;min-height:42px}
+#flightTop .flight-time{min-width:0;background:#0a2136e8;padding:8px 12px;border:1px solid #31536a;border-radius:10px;font-size:12px;line-height:1.5;backdrop-filter:blur(8px)}
+#flightTime{display:block;font-size:14px;color:#effbff;font-weight:650}
+#flightFresh{color:#ffc980}
+#flightTop .flight-brand{font-size:10px;color:#6aebd5;font-weight:750;letter-spacing:.8px;text-transform:uppercase}
+.flight-on #flightReticle{display:flex;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;flex-direction:column;align-items:center;color:#b5ffee;text-shadow:0 1px 5px #041320;font-size:11px}
+#flightReticle span{width:28px;height:28px;border:1px solid #9bfbe4;border-radius:50%;position:relative;box-shadow:0 0 10px #0c203d}
+#flightReticle span:before,#flightReticle span:after{position:absolute;content:"";background:#cffff5;left:50%;top:50%;transform:translate(-50%,-50%)}
+#flightReticle span:before{width:42px;height:1px}#flightReticle span:after{width:1px;height:42px}
+#flightReticle b{margin-top:13px;padding:3px 7px;border-radius:5px;background:#071b2bc9;font-weight:600}
+.flight-on #flightPanel{display:block;padding:12px 15px;background:#091d2e;border-top:1px solid #264b60;border-bottom:1px solid #264b60}
+.flight-label{color:#79e5d2;text-transform:uppercase;font-size:10px;font-weight:700;letter-spacing:1px}
+.flight-digits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0}
+.flight-digits>div{padding:9px 11px;border-radius:9px;background:#102d44;border:1px solid #214158;min-width:0}
+.flight-digits small{font-size:10px;display:block;color:#b5c9db}
+.flight-digits strong{display:block;font-size:clamp(15px,2vw,23px);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.3;color:#eafaff}
+.flight-digits em{font-style:normal;font-size:10px;color:#b1ccdc}
+#flightRate{color:#75f4d6}#flightAlt{color:#91cbff}
+.flight-sub{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#bfd4e5;font-size:11px}
+#flightQuality{font-size:11px;color:#a7c1d5;margin-top:5px;line-height:1.4}
+.flight-on #flightControls{display:flex;position:absolute;bottom:12px;left:12px;right:12px;justify-content:space-between;align-items:flex-end;gap:10px;pointer-events:none}
+#flightControls button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;min-width:43px;min-height:43px;background:#0a2439df;border-color:#47758b;line-height:1.1;font-weight:700}
+#flightControls button:active,#flightControls button.held{background:#155568;color:#b9fff0}
+.flight-pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:5px}
+.flight-pad button:nth-child(1){grid-column:2}.flight-pad button:nth-child(2){grid-column:1}
+.flight-vertical{display:grid;grid-template-columns:repeat(2,auto);gap:5px;max-width:200px}
+.flight-vertical button{padding:8px 10px;font-size:12px}
+.flight-vertical #flightCore{grid-column:1/-1;color:#bcffed}
+.flight-on #caption{color:#b5d4e2}
+#flightHelp{color:#b2c9dc}
+@media(max-width:800px){
+ .flight-on #viz{height:clamp(340px,56svh,540px);min-height:340px}
+ #flightTop{top:7px!important;left:7px!important;right:7px!important}
+ #flightTop .flight-time{padding:6px 8px;font-size:10px}#flightTime{font-size:12px}
+ #flightTop button{font-size:11px;padding:7px}
+ #flightControls{bottom:8px!important;left:8px!important;right:8px!important}
+ .flight-pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}
+ #flightControls button{min-width:42px;min-height:42px}
+ .flight-vertical button{font-size:11px;padding:7px}
+ .flight-vertical{gap:4px}
+ #flightPanel{padding:9px 10px!important}
+ .flight-digits{gap:4px;margin:6px 0}.flight-digits>div{padding:7px 5px}.flight-digits small{font-size:9px;line-height:1.15;min-height:20px}
+ .flight-digits strong{font-size:15px}.flight-digits em{font-size:9px}
+ .flight-sub{font-size:10px}
+ #flightStart{font-size:12px;min-height:36px;flex:1 0 100%!important}
+}
+@media(prefers-reduced-motion:reduce){#flightReticle span{box-shadow:none}}
+`;
+document.head.append(style);
+const startButton=document.createElement('button');
+startButton.id='flightStart'; startButton.type='button'; startButton.textContent='Explorar interior 3D'; startButton.disabled=true; startButton.setAttribute('aria-pressed','false');
+id('bar').append(startButton);
+const top=document.createElement('div');top.id='flightTop';
+top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V2.0</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
+id('viz').append(top);
+const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
+const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
+const panel=document.createElement('div');panel.id='flightPanel';
+panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. La altura está exagerada en el modelo. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
+id('viz').after(panel);
+const guide=document.createElement('p');guide.textContent='Exploración interior V2.0: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
+document.querySelector('header h1').textContent='Tormentas 3D V2.0';
+document.title='Tormentas 3D V2.0 · Norte del Perú';
+
+const camera=new T.PerspectiveCamera(67,1,.10,2200);
+const flight={active:false,x:160,y:170,alt:3,yaw:0,pitch:-.13,last:0,raf:0,oldFocus:null,oldAngle:0,oldAz:0,oldZoom:0};
+const keys=new Set(),touch=new Map(),drag=new Map();
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const oldDraw=draw,oldUpdate=update,oldPointer={down:canvas.onpointerdown,move:canvas.onpointermove,up:canvas.onpointerup,cancel:canvas.onpointercancel,wheel:canvas.onwheel};
+const fmt=n=>Number.isFinite(n)?num(n):'—';
+const bound=()=>{flight.x=limit(flight.x,0,320);flight.y=limit(flight.y,0,340);flight.alt=limit(flight.alt,ground(flight.x,flight.y)/6+.25,23);flight.pitch=limit(flight.pitch,-1.35,1.35)};
+const safeInfo=(f,x,y)=>{if(x<0||x>320||y<0||y>340)return null;let o=getInfo(f,[x,y]);return {...o,rate:Number.isFinite(o.rate)?o.rate:null,h:Number.isFinite(o.h)?o.h:null,c:Number.isFinite(o.c)?o.c:null}};
+const bearing=()=>((Math.round(flight.yaw*180/Math.PI)%360)+360)%360;
+function jump(p,coreMode){
+ if(!frames.length)return;
+ const f=frames[idx],o=safeInfo(f,p[0],p[1]),g=ground(p[0],p[1])/6;
+ flight.x=p[0];flight.y=p[1];flight.alt=o?.h!==null&&Number.isFinite(o?.h)&&o.h>g+.7?Math.max(g+.4,Math.min(o.h-.3,g+(o.h-g)*.47)):Math.max(g+.5,2.3);
+ flight.yaw=0;flight.pitch=-.12;
+ if(coreMode){const y0=limit(p[1]+Math.min(3,340-p[1]),0,340);flight.y=y0;flight.yaw=y0===p[1]?Math.PI:0;}
+ bound();render();
+}
+function nearestCore(){const c=frames[idx]?.cores||[];if(!c.length)return null;return c.reduce((best,p)=>km(p,[flight.x,flight.y])<km(best,[flight.x,flight.y])?p:best,c[0]);}
+function enter(){
+ if(!ready||!renderer||flight.active||!frames.length)return;
+ stop();if(spin){clearInterval(spin);spin=0;id('spin').setAttribute('aria-pressed','false')}
+ flight.oldFocus=focus.clone();flight.oldAngle=angle;flight.oldAz=az;flight.oldZoom=zoom;
+ flight.active=true;document.body.classList.add('flight-on');startButton.setAttribute('aria-pressed','true');startButton.textContent='Salir de exploración';
+ canvas.tabIndex=0;canvas.setAttribute('aria-label','Exploración en primera persona. Arrastra para mirar; W A S D y E Q para desplazarte.');canvas.focus({preventScroll:true});
+ jump(ll(selected),false);flight.last=0;flight.raf=requestAnimationFrame(tick);update();
+}
+function leave(){
+ if(!flight.active)return;
+ flight.active=false;cancelAnimationFrame(flight.raf);flight.raf=0;keys.clear();touch.clear();drag.clear();document.querySelectorAll('#flightControls .held').forEach(b=>b.classList.remove('held'));
+ document.body.classList.remove('flight-on');startButton.textContent='Explorar interior 3D';startButton.setAttribute('aria-pressed','false');startButton.disabled=!renderer;
+ if(flight.oldFocus){focus.copy(flight.oldFocus);angle=flight.oldAngle;az=flight.oldAz;zoom=flight.oldZoom}
+ if(rainMesh)rainMesh.visible=false;scene.fog=null;
+ canvas.removeAttribute('tabindex');canvas.removeAttribute('aria-label');update();startButton.focus({preventScroll:true});
+}
+startButton.onclick=()=>flight.active?leave():enter();id('flightExit').onclick=leave;
+id('flightCapital').onclick=()=>jump(ll(selected),false);
+id('flightCore').onclick=()=>{let c=nearestCore();if(c)jump(c,true)};
+const validKey=k=>({arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d',pageup:'e',pagedown:'q'}[k.toLowerCase()]||k.toLowerCase());
+addEventListener('keydown',e=>{
+ if(!flight.active||e.ctrlKey||e.altKey||e.metaKey||e.target?.matches?.('input,select,textarea,button')||id('info').open)return;
+ if(e.key==='Escape'){leave();e.preventDefault();return}
+ const k=validKey(e.key);if('wasdeq'.includes(k)&&k.length===1){keys.add(k);e.preventDefault()}
+});
+addEventListener('keyup',e=>keys.delete(validKey(e.key)));
+function clearInputs(){keys.clear();touch.clear();drag.clear();document.querySelectorAll('#flightControls .held').forEach(b=>b.classList.remove('held'))}
+addEventListener('blur',clearInputs);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInputs()});
+controls.querySelectorAll('[data-move]').forEach(b=>{
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch.set(e.pointerId,b.dataset.move);b.classList.add('held')});
+ const end=e=>{touch.delete(e.pointerId);b.classList.remove('held')};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);
+ b.addEventListener('click',e=>{if(e.detail===0&&flight.active){motion(new Set([b.dataset.move]),.20);render()}});
+});
+canvas.onpointerdown=e=>{if(!flight.active)return oldPointer.down(e);canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);e.preventDefault()};
+canvas.onpointermove=e=>{if(!flight.active)return oldPointer.move(e);let a=drag.get(e.pointerId);if(!a)return;flight.yaw+=(e.clientX-a[0])*.006;flight.pitch-=(e.clientY-a[1])*.005;drag.set(e.pointerId,[e.clientX,e.clientY]);bound();render()};
+canvas.onpointerup=e=>{if(!flight.active)return oldPointer.up(e);drag.delete(e.pointerId)};
+canvas.onpointercancel=e=>{if(!flight.active)return oldPointer.cancel(e);drag.delete(e.pointerId)};
+canvas.onwheel=e=>{if(!flight.active)return oldPointer.wheel(e);e.preventDefault();flight.alt-=e.deltaY*.003;bound();render()};
+function motion(p,dt){
+ let forward=Number(p.has('w'))-Number(p.has('s')),side=Number(p.has('d'))-Number(p.has('a')),up=Number(p.has('e'))-Number(p.has('q'));
+ const m=Math.max(1,Math.hypot(forward,side)),step=6.2*dt/m;
+ flight.x+=(Math.sin(flight.yaw)*forward+Math.cos(flight.yaw)*side)*step/2.21;
+ flight.y+=(-Math.cos(flight.yaw)*forward+Math.sin(flight.yaw)*side)*step/2.22;
+ flight.alt+=up*1.5*dt;bound()
+}
+// Rain streaks are a deliberately stylised rendering, keyed to RRQPE below each particle.
+// A missing or zero estimate never spawns synthetic precipitation.
+let rainMesh=null,rainPos=null,particles=[],rainClock=0;
+const particleCount=reduced?240:650;
+function initRain(){
+ rainPos=new Float32Array(particleCount*6);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(rainPos,3).setUsage(T.DynamicDrawUsage));
+ rainMesh=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xa5e9ff,transparent:true,opacity:.47,depthWrite:false}));rainMesh.frustumCulled=false;rainMesh.visible=false;scene.add(rainMesh);
+ let seed=7351;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ particles=Array.from({length:particleCount},()=>[rnd()*22-11,rnd()*22-11,rnd()*24,rnd()]);
+}
+function rain(f,dt){
+ if(!rainMesh)initRain();
+ rainMesh.visible=state.rain;
+ if(!state.rain)return;
+ if(!reduced)rainClock+=dt*17;
+ let shown=0;
+ for(const p of particles){
+  const x=flight.x+p[0]/2.21,y=flight.y+p[1]/2.22,o=safeInfo(f,x,y);
+  if(!o||!(o.rate>=.5)||p[3]>Math.min(1,.08+o.rate/35))continue;
+  const floor=ground(x,y),top=Number.isFinite(o.h)?o.h*6:null;
+  if(top===null||top<=floor)continue;
+  const yy=flight.alt*6+((p[2]-rainClock)%24+24)%24-12;
+  if(yy<floor||yy>top)continue;
+  const v=pos(x,y,yy),off=shown++*6;
+  rainPos[off]=v.x;rainPos[off+1]=v.y;rainPos[off+2]=v.z;
+  rainPos[off+3]=v.x+.04;rainPos[off+4]=v.y+Math.min(1.4,.35+o.rate/26);rainPos[off+5]=v.z+.04;
+ }
+ rainMesh.geometry.setDrawRange(0,shown*2);rainMesh.geometry.attributes.position.needsUpdate=true;
+}
+let lastHud=0;
+function hud(f,o){
+ id('flightAlt').textContent=fmt(flight.alt);
+ id('flightRate').textContent=fmt(o?.rate);
+ id('flightTopTemp').textContent=o?.c==null?'—':o.c+' °C';
+ id('flightTopHeight').textContent=(o?.h==null?'—':fmt(o.h))+' km';
+ const fl=f.fl.filter(a=>km(xy(...a),[flight.x,flight.y])<=25).length;
+ id('flightGLM').textContent=f.missing?'Parcial':String(fl);
+ id('flightTime').textContent=calendar(f.t)+' · '+time(f.t)+' h Lima';
+ const mins=Math.floor((Date.now()/1000-f.t)/60);
+ id('flightFresh').textContent=archived?'Archivo histórico':idx<frames.length-1?'Repetición · '+Math.max(0,mins)+' min':mins< -1?'Revisar hora':mins>20?'Atrasado · '+mins+' min':'Reciente · '+Math.max(0,mins)+' min';
+ const lat=-2.8-flight.y/50,lon=-82.6+flight.x/50;
+ id('flightPosition').textContent=Math.abs(lat).toFixed(3)+'° S · '+Math.abs(lon).toFixed(3)+'° O';
+ const nearest=rows.reduce((best,r)=>km(ll(r),[flight.x,flight.y])<km(ll(best),[flight.x,flight.y])?r:best,rows[0]);
+ id('flightZone').textContent='Cerca de '+nearest[1]+' · '+nearest[3]+' · '+Math.round(km(ll(nearest),[flight.x,flight.y]))+' km';
+ let status=o?.rate===null?'Sin estimación de lluvia':o?.low?'Lluvia estimada · calidad reducida':o?.rate===0?'Sin señal en esta celda; no descarta lluvia local':'Estimación satelital en la columna';
+ if(o?.h==null||o?.c==null)status+=' · Topes incompletos';
+ if(f.missing)status+=' · GLM incompleto: '+f.missing+' intervalos faltantes, '+fl+' destellos disponibles';
+ if(o?.h!=null)status+=flight.alt>o.h?' · Sobre el tope estimado':' · Bajo el tope estimado; base nubosa desconocida';
+ id('flightQuality').textContent=status;
+ const b=bearing();id('flightHeading').textContent=['N','NE','E','SE','S','SO','O','NO'][Math.round(b/45)%8]+' · '+String(b).padStart(3,'0')+'°';
+ id('flightCore').disabled=!nearestCore();
+}
+let stepDt=0;
+draw=function(){
+ if(!flight.active)return oldDraw();
+ dirty=false;if(!renderer||!frames.length){leave();return}
+ if(!clouds||!curtain){return}
+ const f=frames[idx],o=safeInfo(f,flight.x,flight.y);
+ camera.aspect=W/Math.max(1,H);camera.updateProjectionMatrix();
+ camera.position.copy(pos(flight.x,flight.y,flight.alt*6));
+ const v=new V(Math.sin(flight.yaw)*Math.cos(flight.pitch),Math.sin(flight.pitch),-Math.cos(flight.yaw)*Math.cos(flight.pitch));
+ camera.lookAt(camera.position.clone().add(v));camera.updateMatrixWorld();
+ ctx.clearRect(0,0,W,H);hit=[];
+ clouds.visible=state.cloud;clouds.material.opacity=.78;curtain.visible=false;
+ // Fog is a visual cue only: no retrieved cloud-base or droplet profile exists.
+ const under=state.cloud&&o?.h!=null&&o.c!=null&&o.c<=-20&&flight.alt<o.h&&flight.alt>ground(flight.x,flight.y)/6+.25&&o.rate!==null&&o.rate>=.5;
+ scene.fog=under?new T.FogExp2(0x9cb7c4,.021+Math.min(o.rate,40)*.00065):new T.FogExp2(0x16374e,.0019);
+ rain(f,stepDt);renderer.render(scene,camera);
+ scene.fog=null;rainMesh.visible=false;
+ if(performance.now()-lastHud>150){hud(f,o);lastHud=performance.now()}
+};
+function tick(t){
+ if(!flight.active)return;
+ stepDt=flight.last?Math.min(.065,(t-flight.last)/1000):0;flight.last=t;
+ if(!document.hidden){motion(new Set([...keys,...touch.values()]),stepDt);render()}
+ flight.raf=requestAnimationFrame(tick);
+}
+update=function(){
+ oldUpdate();startButton.disabled=!ready||!renderer;
+ if(flight.active){id('caption').textContent='Exploración virtual · '+(frames[idx]?.missing?'GLM parcial':'GOES-19')+' · Fecha del barrido visible. No usar como aviso de seguridad.';if(frames.length)hud(frames[idx],safeInfo(frames[idx],flight.x,flight.y))}
+};
+id('gl').addEventListener('webglcontextlost',()=>{leave();startButton.disabled=true;startButton.title='Exploración 3D no disponible en este dispositivo'});
+})();
