@@ -9,7 +9,7 @@
     open.id = 'stormDemo';
     open.setAttribute('aria-haspopup','dialog');
     open.style.cssText = 'box-sizing:border-box;display:flex;align-items:center;text-align:left;gap:12px;margin:0 auto 14px;padding:13px 16px;background:linear-gradient(106deg,#092845,#075762);color:white;border:1px solid #267e8d;border-radius:15px;font:600 16px/1.4 system-ui;width:100%;cursor:pointer';
-    open.innerHTML = '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#72f1d4" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 12 18 4l16 8-16 8zM2 18l16 8 16-8M2 24l16 8 16-8"/></svg><span>Tormentas 3D V2.0 <small style="color:#a0f5e9;font-size:12px">· Experimental</small><small style="display:block;color:#d5eeff;font:400 12px/1.6 system-ui">GOES-19 · Rayos, trayectorias y exploración inmersiva</small></span><span aria-hidden="true" style="margin-left:auto;font-size:25px">›</span>';
+    open.innerHTML = '<svg width="34" height="34" viewBox="0 0 36 36" fill="none" stroke="#72f1d4" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M2 12 18 4l16 8-16 8zM2 18l16 8 16-8M2 24l16 8 16-8"/></svg><span>Tormentas 3D V3.4 <small style="color:#a0f5e9;font-size:12px">· Experimental</small><small style="display:block;color:#d5eeff;font:400 12px/1.6 system-ui">GOES-19 · Rayos, trayectorias y exploración inmersiva</small></span><span aria-hidden="true" style="margin-left:auto;font-size:25px">›</span>';
     box.prepend(open);
     open.onclick = () => {
       if(document.getElementById('stormView')) return;
