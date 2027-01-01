@@ -66,16 +66,16 @@ const startButton=document.createElement('button');
 startButton.id='flightStart'; startButton.type='button'; startButton.textContent='Explorar interior 3D'; startButton.disabled=true; startButton.setAttribute('aria-pressed','false');
 id('bar').append(startButton);
 const top=document.createElement('div');top.id='flightTop';
-top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V4.3</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
+top.innerHTML='<div class="flight-time"><div class="flight-brand">Exploración virtual · V4.3.1</div><b id="flightTime">—</b><span id="flightFresh">—</span></div><button type="button" id="flightExit">‹ Volver al mapa</button>';
 id('viz').append(top);
 const ret=document.createElement('div');ret.id='flightReticle';ret.setAttribute('aria-hidden','true');ret.innerHTML='<span></span><b id="flightHeading">N · 000°</b>';id('viz').append(ret);
 const controls=document.createElement('div');controls.id='flightControls';controls.innerHTML='<div class="flight-pad" role="group" aria-label="Desplazamiento"><button type="button" data-move="w" aria-label="Avanzar">▲</button><button type="button" data-move="a" aria-label="Desplazarse a la izquierda">◀</button><button type="button" data-move="s" aria-label="Retroceder">▼</button><button type="button" data-move="d" aria-label="Desplazarse a la derecha">▶</button></div><div class="flight-vertical"><button type="button" data-move="e" aria-label="Subir altitud">▲ Subir</button><button type="button" data-move="q" aria-label="Bajar altitud">▼ Bajar</button><button type="button" id="flightCore">Ir al núcleo cercano</button></div>'; id('viz').append(controls);
 const panel=document.createElement('div');panel.id='flightPanel';
 panel.innerHTML='<div class="flight-sub"><b class="flight-label">Instrumento meteorológico virtual</b><button type="button" id="flightCapital" style="padding:5px 8px;min-height:27px;font-size:11px">Ir a la capital seleccionada</button></div><div class="flight-digits"><div><small>Altitud simulada</small><strong id="flightAlt">—</strong><em>km s. n. m.</em></div><div><small>Lluvia estimada</small><strong id="flightRate">—</strong><em>mm/h · columna</em></div><div><small>Tope nuboso</small><strong id="flightTopTemp">—</strong><em id="flightTopHeight">— km</em></div><div><small>Destellos GLM</small><strong id="flightGLM">—</strong><em>25 km · 10 min</em></div></div><div class="flight-sub"><span id="flightPosition">—</span><span id="flightZone">—</span></div><p id="flightQuality"></p><p id="flightHelp">Ciudades muestra capitales y distancia horizontal aproximada. Arrastra para mirar. Mantén las flechas para desplazarte; W A S D o flechas en PC, E/Q para subir/bajar. Escala vertical según el modo elegido. Las gotas y la neblina son ilustrativas, no un perfil vertical medido.</p>';
 id('viz').after(panel);
-const guide=document.createElement('p');guide.textContent='Científico ×1 conserva la proporción vertical del relieve y los topes estimados. Visual ×3 y ×6 amplían las alturas. La barra aproxima distancias horizontales en la proyección regional, en 3D solo en dirección horizontal de la pantalla. Norte restablece el encuadre. El volumen bajo los topes es ilustrativo. Cortinas, penumbra y niebla simuladas según lluvia estimada y topes. La transición visual no interpola las mediciones. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V4.3: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
-document.querySelector('header h1').textContent='Tormentas 3D V4.3';
-document.title='Tormentas 3D V4.3 · Norte del Perú';
+const guide=document.createElement('p');guide.textContent='Científico ×1 conserva la proporción vertical del relieve y los topes estimados. Visual ×3 y ×6 amplían las alturas. La barra aproxima distancias horizontales en la proyección regional, en 3D solo en dirección horizontal de la pantalla. Norte restablece el encuadre. El volumen bajo los topes es ilustrativo. Cortinas, penumbra y niebla simuladas según lluvia estimada y topes. La transición visual no interpola las mediciones. Resplandor GLM acumulado, sin instante ni altura de descarga. Calidad gráfica automática. Los ensanchamientos en altura son ilustrativos. Sombras, forma de las nubes y visibilidad simuladas. En el interior, la lluvia se representa mediante cortinas y gotas. El mapa conserva la escala de colores. Archivo de tormentas permite explorar Chulucanas y volver a la serie reciente. Exploración interior V4.3.1: entra al visor virtual, ve al núcleo cercano o a la capital seleccionada, desplázate con las flechas táctiles o W A S D y cambia altitud con E/Q. Arrastrar orienta la cámara. El instrumento consulta la celda bajo la posición virtual; RRQPE y los topes de nube no son mediciones a la altura del observador. Los destellos se cuentan horizontalmente a 25 km. Las gotas y la niebla representan condiciones estimadas, no mediciones de la estructura interna de la tormenta. El visor conserva la fecha, calidad y antigüedad del barrido.';id('close').before(guide);
+document.querySelector('header h1').textContent='Tormentas 3D V4.3.1';
+document.title='Tormentas 3D V4.3.1 · Norte del Perú';
 
 let urban40,center40,cache40,token40=0;
 const city40=document.createElement('button'),options40=document.createElement('div');
@@ -280,7 +280,11 @@ controls.querySelectorAll('[data-move]').forEach(b=>{
  b.addEventListener('click',e=>{if(e.detail===0&&flight.active){motion(new Set([b.dataset.move]),.20);render()}});
 });
 canvas.onpointerdown=e=>{if(!flight.active)return oldPointer.down(e);canvas.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);e.preventDefault()};
-canvas.onpointermove=e=>{if(!flight.active){oldPointer.move(e);if(flat39){az=0;angle=Math.PI/2-1e-7;id("flat").textContent="3D"}return}let a=drag.get(e.pointerId);if(!a)return;flight.yaw+=(e.clientX-a[0])*.006;flight.pitch-=(e.clientY-a[1])*.005;drag.set(e.pointerId,[e.clientX,e.clientY]);bound();render()};
+canvas.onpointermove=e=>{if(!flight.active){const p=pointers.get(e.pointerId);
+ const next=p&&pointers.size===1&&renderer&&!flat39?limit(angle+(e.clientY-p[1])*.006,-Math.PI/3,Math.PI/2-.001):null;
+ oldPointer.move(e);
+ if(next!==null)angle=next;
+ if(flat39){az=0;angle=Math.PI/2-1e-7;id("flat").textContent="3D"}return}let a=drag.get(e.pointerId);if(!a)return;flight.yaw+=(e.clientX-a[0])*.006;flight.pitch-=(e.clientY-a[1])*.005;drag.set(e.pointerId,[e.clientX,e.clientY]);bound();render()};
 canvas.onpointerup=e=>{if(!flight.active)return oldPointer.up(e);drag.delete(e.pointerId)};
 canvas.onpointercancel=e=>{if(!flight.active)return oldPointer.cancel(e);drag.delete(e.pointerId)};
 canvas.onwheel=e=>{if(!flight.active)return oldPointer.wheel(e);e.preventDefault();flight.alt-=e.deltaY*.003;bound();render()};
@@ -499,7 +503,20 @@ const ratio39=()=>vertical39/6;
 const group39=document.createElement('div');
 group39.id='cart39';
 group39.innerHTML='<button type="button" id="north39">↑ Norte</button><button type="button" id="real39">Científico ×1</button><button type="button" id="mid39">Visual ×3</button><button type="button" id="high39">Visual ×6</button><span id="scale39"><span id="km39"></span><i id="rule39"></i></span>';
+const profile=document.createElement('button');
+profile.type='button';profile.textContent='Perfil 3D';profile.id='profile3d';
+profile.title='Vista hacia arriba a 5°. Arrastra horizontalmente para girar.';
 id('bar').append(group39);
+id('north39').after(profile);
+profile.onclick=()=>{
+ if(!renderer||flight.active)return;
+ stop39();flat39=false;angle=-Math.PI/36;
+
+ update();
+};
+const lift={value:0};
+const gap=()=>!renderer||flight.active||flat39||!state.cloud||vertical39===1?0:54*Math.max(0,Math.min(1,1-angle/.65));
+style.textContent+='.flight-on #profile3d{display:none}';
 style.textContent+='#cart39{display:flex;align-items:center;flex-wrap:wrap;gap:5px;flex:1 0 100%;max-width:100%;padding-top:3px}#cart39 button{font-size:12px;padding:6px 8px}#cart39 button[aria-pressed=true]{background:#155a60;color:#cffff4;border-color:#5eead4}#scale39{margin-left:auto;color:#bcf5ec;font:11px system-ui;text-align:center}#rule39{display:block;margin:1px auto;height:5px;border:solid #74ead5;border-width:0 1px 2px}.flight-on #north39,.flight-on #scale39{display:none}@media(max-width:540px){#cart39 button{font-size:11px;padding:6px 4px}#scale39{margin:auto}}';
 function axis39(n){
  vertical39=n;
@@ -518,8 +535,8 @@ function fit39(){
    [x,dx]=box(0);[y,dy]=box(1);
   }
  }
- const a=Math.abs(Math.cos(az)),b=Math.abs(Math.sin(az)),rise=20*vertical39;
- const width=dx*2.21*a+dy*2.22*b,height=(dx*2.21*b+dy*2.22*a)*Math.sin(angle)+rise*Math.cos(angle);
+ const a=Math.abs(Math.cos(az)),b=Math.abs(Math.sin(az)),rise=20*vertical39+gap()*ratio39();
+ const width=dx*2.21*a+dy*2.22*b,height=(dx*2.21*b+dy*2.22*a)*Math.abs(Math.sin(angle))+rise*Math.cos(angle);
  zoom=.91*Math.min(W/width,H/height)/Math.min(W/822,H/780);
  focus=pos(x,y,rise*.5);
 }
@@ -544,7 +561,7 @@ function map39(){
 function ruler39(){
  if(!(scale>0))return;
  const distance=[1,2,5,10,20,25,50,100,200,500].filter(d=>d*scale<Math.min(128,W*.32)).pop()||1;
- const label='≈ '+distance+' km · '+(flat39?'2D':'horizontal');
+ const label=(lift.value?'Nubes elevadas · ':'')+'≈ '+distance+' km · '+(flat39?'2D':'horizontal');
  if(id('km39').textContent!==label)id('km39').textContent=label;
  id('rule39').style.width=distance*scale+'px';
 }
@@ -555,6 +572,17 @@ draw=function(){
  scene.scale.y=ratio39();if(urban40?.children.length)urban40.children[0].visible=state.rivers;
  if(urban40?.visible&&km([flight.x,flight.y],center40)>2.2)hide40();
  if(!flight.active)map39();
+ profile.hidden=!renderer;
+ profile.setAttribute('aria-pressed',String(!flat39&&angle<=Math.PI/90));
+ lift.value=gap();
+ if(terrain){
+  const below=!flight.active&&angle<0,m=terrain.material;
+  if(m.transparent!==below){m.transparent=below;m.depthWrite=!below;m.needsUpdate=true}
+  m.opacity=below?.14:1;
+ }
+ profile.textContent=angle<0?'Perfil ↑ '+Math.round(-angle*180/Math.PI)+'°':'Perfil 3D';
+ if(clouds)clouds.position.y=lift.value;
+ if(glow)glow.position.y=lift.value;
  const blend38=Math.min(1,Math.max(0,(performance.now()-start38)/330));
  if(sheets38){
   sheets38.visible=state.rain&&(flight.active||(state.cloud&&angle<1.5));
@@ -616,16 +644,16 @@ function rainBands(f){
   const m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});
   m.forceSinglePass=true;
   m.onBeforeCompile=s=>{
-   s.uniforms.clock38=clock38;
+   s.uniforms.clock38=clock38;s.uniforms.liftCloud=lift;
    const common='varying vec2 uv38; varying vec3 field38;\n';
-   s.vertexShader=common+s.vertexShader.replace('#include <project_vertex>',`
+   s.vertexShader='uniform float liftCloud;\n'+common+s.vertexShader.replace('#include <project_vertex>',`
     uv38=position.xy;
     field38=vec3(instanceMatrix[3].xz,instanceMatrix[2].z);
     vec4 mvPosition=modelViewMatrix*instanceMatrix[3];
     vec3 right38=vec3(viewMatrix[0].x,0.,viewMatrix[2].x);
     right38/=max(.001,length(right38));
     vec3 shift38=right38*(position.x*instanceMatrix[0].x+.28*position.y*sin(field38.x*.08+field38.y*.07));
-    shift38.y=position.y*instanceMatrix[1].y;
+    shift38.y=position.y*instanceMatrix[1].y+liftCloud*(position.y+1.)*.5;
     mvPosition+=modelViewMatrix*vec4(shift38,0.);
     gl_Position=projectionMatrix*mvPosition;`);
    s.fragmentShader=common+'uniform float clock38;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
